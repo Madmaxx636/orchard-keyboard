@@ -86,6 +86,7 @@ class SettingsActivity : Activity() {
         col.addView(heading("Spelling"))
         col.addView(toggle("Fix common misspellings and contractions", "fix_misspellings", Prefs.fixMisspellings(this)))
         col.addView(toggle("Fix other typos using the word lists", "spell_fix", Prefs.spellFix(this)))
+        col.addView(toggle("Fix wrong words using context (teat to test)", "spell_context", Prefs.spellContext(this)))
         col.addView(choice("Spelling strength", "spell_strength", listOf("Careful", "Balanced", "Eager"), Prefs.spellStrength(this)))
         col.addView(toggle("Text shortcuts (e.g. omw)", "shortcuts", Prefs.shortcuts(this)))
         col.addView(toggle("Leave capitalized words (names) alone", "spell_names", Prefs.spellNames(this)))
@@ -95,7 +96,8 @@ class SettingsActivity : Activity() {
         }
         col.addView(TextView(this).apply {
             text = "Careful: words of 6+ letters, one edit away. Balanced: 5+ letters, two edits for long words. " +
-                "Eager: 4+ letters and bolder fixes. Backspace right after a correction always undoes it."
+                "Eager: 4+ letters and bolder fixes. Strength also sets how sure the context fixes must be. " +
+                "Backspace right after a correction always undoes it."
             textSize = 13f
             setPadding(0, dp(4), 0, 0)
         })

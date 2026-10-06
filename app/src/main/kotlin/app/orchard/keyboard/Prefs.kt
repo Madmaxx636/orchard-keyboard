@@ -17,6 +17,7 @@ object Prefs {
     fun spellFix(c: Context) = sp(c).getBoolean("spell_fix", true)
     fun fixMisspellings(c: Context) = sp(c).getBoolean("fix_misspellings", true)
     fun shortcuts(c: Context) = sp(c).getBoolean("shortcuts", true)
+    fun spellContext(c: Context) = sp(c).getBoolean("spell_context", true)
     fun spellNames(c: Context) = sp(c).getBoolean("spell_names", true)
     fun spellBar(c: Context) = sp(c).getBoolean("spell_bar", true)
     fun spellSystem(c: Context) = sp(c).getBoolean("spell_system", true)

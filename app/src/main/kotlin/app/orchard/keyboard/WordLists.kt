@@ -7,7 +7,7 @@ import android.content.Context
  *
  * - `words.txt`: ~100,000 real words, most frequent first. Drives completions; the top [RANKED] also rank typo fixes.
  * - `misspellings.txt`: ~4,300 known misspellings and their usual fixes (Wikipedia's list of common misspellings).
- * - `bigrams.txt`: for ~15,000 common words, the 8 words that most often follow them.
+ * - `bigrams.txt`: ~237,000 common word pairs with how often each occurs, sorted so a word's followers are one run of lines.
  * - `dictionary.txt`: ~378,000 words, sorted. Decides what counts as a real word. Kept as one byte array and
  *   binary-searched, because a hash set of that many strings would cost tens of megabytes of memory.
  */
@@ -20,7 +20,9 @@ object WordLists {
     @Volatile private var ranks: Map<String, Int> = emptyMap()
     @Volatile private var pools: Array<Pool> = emptyArray()
     @Volatile private var fixes: Map<String, String> = emptyMap()
-    @Volatile private var nexts: Map<String, List<String>> = emptyMap()
+    @Volatile private var bigrams = ByteArray(0)
+    @Volatile private var cachedPrev = ""
+    @Volatile private var cachedNext: List<String> = emptyList()
 
     /** The commonest words starting with one letter, most frequent first, with each word's overall rank. */
     class Pool(val words: Array<String>, val ranks: IntArray)
@@ -39,11 +41,12 @@ object WordLists {
             app.assets.open("misspellings.txt").bufferedReader().useLines { lines ->
                 lines.forEach { l -> l.split('\t').takeIf { it.size == 2 }?.let { fixes[it[0]] = it[1] } }
             }
-            val nexts = HashMap<String, List<String>>()
-            app.assets.open("bigrams.txt").bufferedReader().useLines { lines ->
-                lines.forEach { l -> l.split(' ').takeIf { it.size >= 2 }?.let { nexts[it[0]] = it.drop(1) } }
-            }
-            setData(list, app.assets.open("dictionary.txt").use { it.readBytes() }, fixes, nexts)
+            setData(
+                list,
+                app.assets.open("dictionary.txt").use { it.readBytes() },
+                fixes,
+                app.assets.open("bigrams.txt").use { it.readBytes() },
+            )
         }.start()
     }
 
@@ -52,7 +55,7 @@ object WordLists {
         list: List<String>,
         dictionary: ByteArray,
         fixes: Map<String, String> = emptyMap(),
-        nexts: Map<String, List<String>> = emptyMap(),
+        bigrams: ByteArray = ByteArray(0),
     ) {
         val rankMap = HashMap<String, Int>(RANKED * 2)
         val words = Array(26) { ArrayList<String>() }
@@ -67,7 +70,9 @@ object WordLists {
         }
         ranks = rankMap
         this.fixes = fixes
-        this.nexts = nexts
+        this.bigrams = bigrams
+        cachedPrev = ""
+        cachedNext = emptyList()
         pools = Array(26) { Pool(words[it].toTypedArray(), wordRanks[it].toIntArray()) }
         this.dictionary = dictionary
         frequent = list   // assigned last: with the dictionary, its being non-empty is the "ready" signal
@@ -96,8 +101,48 @@ object WordLists {
     /** The usual correction for a known misspelling (from Wikipedia's list), or null. */
     fun misspelling(lowerWord: String): String? = fixes[lowerWord]
 
-    /** Words that most often follow [prev] in ordinary text, most common first. */
-    fun nextWords(prev: String): List<String> = nexts[prev].orEmpty()
+    /**
+     * Words that most often follow [prev] in ordinary text, most common first (up to 8).
+     * The pair table is sorted, so the words after [prev] are one contiguous run of lines.
+     */
+    fun nextWords(prev: String): List<String> {
+        if (prev.isEmpty()) return emptyList()
+        if (prev == cachedPrev) return cachedNext
+        val d = bigrams
+        val found = ArrayList<Pair<String, Int>>()
+        val prefix = "$prev "
+        var i = lowerBound(d, prefix)
+        while (i < d.size) {
+            var e = i
+            while (d[e] != '\n'.code.toByte()) e++
+            val line = String(d, i, e - i, Charsets.US_ASCII)
+            if (!line.startsWith(prefix)) break
+            val parts = line.split(' ')
+            if (parts.size == 3) found += parts[1] to (parts[2].toIntOrNull() ?: 0)
+            i = e + 1
+        }
+        val result = found.sortedByDescending { it.second }.take(8).map { it.first }
+        cachedPrev = prev
+        cachedNext = result
+        return result
+    }
+
+    /**
+     * How common the pair "[prev] [word]" is: 0 if it never appears in the pair table, otherwise 1 plus the base-2
+     * logarithm of its count (so bigger means likelier).
+     */
+    fun pairLevel(prev: String, word: String): Int {
+        val d = bigrams
+        if (d.isEmpty()) return 0
+        val prefix = "$prev $word "
+        val i = lowerBound(d, prefix)
+        if (i >= d.size) return 0
+        var e = i
+        while (d[e] != '\n'.code.toByte()) e++
+        val line = String(d, i, e - i, Charsets.US_ASCII)
+        if (!line.startsWith(prefix)) return 0
+        return (line.substring(prefix.length).toIntOrNull() ?: 0) + 1
+    }
 
     /** Frequency rank of [word] (0 = most common) if it is among the commonest words, else null. */
     fun rank(word: String): Int? = ranks[word]

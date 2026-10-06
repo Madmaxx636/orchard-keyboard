@@ -14,6 +14,7 @@ object Learner {
     private const val KEEP_WORDS = 5000
     private const val MAX_PAIRS = 8000
     private const val SAVE_EVERY = 30
+    private const val TAUGHT = 2
 
     private val words = HashMap<String, Entry>()
     private val pairs = HashMap<String, HashMap<String, Int>>()
@@ -55,8 +56,12 @@ object Learner {
         }
     }
 
+    /**
+     * Whether the user has clearly taught the keyboard this word: they have typed it at least [TAUGHT] times.
+     * One slip must not make a typo permanent, so a single occurrence does not count. (Completions still use it.)
+     */
     @Synchronized
-    fun contains(lowerWord: String) = words.containsKey(lowerWord)
+    fun contains(lowerWord: String) = (words[lowerWord]?.count ?: 0) >= TAUGHT
 
     /** Learned words starting with [prefix], most used first. */
     @Synchronized

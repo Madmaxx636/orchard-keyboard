@@ -11,6 +11,7 @@ import kotlin.math.ln
  */
 object Spelling {
     private const val MAX_LENGTH = 20
+    private const val UNRANKED = 60_000
 
     private fun isKnown(lower: String) = WordLists.contains(lower) || Learner.contains(lower)
 
@@ -21,6 +22,53 @@ object Spelling {
     /** The fix to show in the suggestion bar while typing. Off when "show spelling fix in the bar" is off. */
     fun suggest(word: String, allowCapital: Boolean, prev: String = ""): String? =
         if (SpellConfig.suggestInBar) find(word, allowCapital, prev) else null
+
+    /**
+     * Fixes a word that is wrong for what comes before it, even if it is a real word: "teat" after "a" becomes "test",
+     * and "ia" after "this" becomes "is". It only acts when all of these hold, so ordinary words are safe:
+     * the pair "[prev] [word]" never occurs in ordinary text; a word one edit away does occur after [prev];
+     * and that word is at least [SpellConfig.Strength.contextRatio] times more common than the typed one.
+     * Off when "fix wrong words using context" is off. The typed word must itself be rare (see
+     * [SpellConfig.Strength.contextFloor]), and a missing or extra last letter is ignored, because that is usually a
+     * different form of a real word ("owns", "executables"), not a slip.
+     */
+    fun contextFix(word: String, allowCapital: Boolean, prev: String): String? {
+        if (!SpellConfig.useContext || prev.isEmpty() || !WordLists.ready) return null
+        val lower = word.lowercase()
+        if (word.length !in 2..MAX_LENGTH || !lower.all { it in 'a'..'z' }) return null
+        if (word.drop(1).any { it.isUpperCase() }) return null
+        val capitalized = word[0].isUpperCase()
+        if (capitalized && !allowCapital && SpellConfig.keepNames) return null
+        if (Learner.contains(lower)) return null                  // the user has taught the keyboard this word
+        if (WordLists.pairLevel(prev, lower) > 0) return null     // this pair is normal, leave it
+        val pool = WordLists.pool(lower[0]) ?: return null
+        val ratio = SpellConfig.strength.contextRatio
+        // Words outside the commonest 50,000 count as rare, but not as infinitely rare: valid rare words are everywhere.
+        val typedRank = WordLists.rank(lower) ?: UNRANKED
+        if (typedRank < SpellConfig.strength.contextFloor) return null   // a common word: never second-guess it
+        var best: String? = null
+        var bestLevel = 0
+        var bestRank = Int.MAX_VALUE
+        for (i in pool.words.indices) {
+            val c = pool.words[i]
+            if (c == lower || abs(c.length - lower.length) > 1) continue
+            val rank = pool.ranks[i]
+            if (typedRank < ratio.toLong() * (rank + 1)) continue   // not enough more common than what was typed
+            if (editDistance(lower, c, 1) != 1) continue
+            val plausibility = typoPlausibility(lower, c)
+            if (plausibility < 0) continue                            // not a slip a finger would make
+            val level = WordLists.pairLevel(prev, c)
+            if (level == 0) continue                                  // does not fit after the previous word either
+            val score = level + plausibility
+            if (score > bestLevel || (score == bestLevel && rank < bestRank)) {
+                best = c
+                bestLevel = score
+                bestRank = rank
+            }
+        }
+        val fix = best ?: return null
+        return if (capitalized) fix.replaceFirstChar { it.uppercase() } else fix
+    }
 
     /**
      * The corrected spelling of [word], or null to leave it alone.
@@ -65,6 +113,7 @@ object Spelling {
         for (i in pool.words.indices) {
             val c = pool.words[i]
             if (abs(c.length - lower.length) > maxEdits) continue
+            if (isInflection(lower, c)) continue
             val d = editDistance(lower, c, maxEdits)
             if (d == 0 || d > maxEdits) continue
             // A word that often follows the previous word is worth as much as one 8 times more common.
@@ -79,7 +128,52 @@ object Spelling {
     }
 
     private const val CONTEXT_BONUS = 3.0
+
+    private val suffixes = setOf("s", "es", "d", "ed", "ing", "er", "ers", "ly")
+
+    /** Whether [typed] is just [base] plus an ending ("executables" / "executable"): a real form, not a slip. */
+    private fun isInflection(typed: String, base: String) =
+        typed.length > base.length && typed.startsWith(base) && typed.substring(base.length) in suffixes
     private val LN2 = ln(2.0)
+}
+
+/**
+ * How plausible it is that [typed] is [intended] mistyped, for words one edit apart: -1 if a finger would not make
+ * that slip (a substitution between keys that are not neighbours, e.g. t for m), otherwise a bonus to add to a
+ * candidate's score (larger = more likely): neighbouring-key substitutions and swapped letters beat a missing or extra letter.
+ */
+internal fun typoPlausibility(typed: String, intended: String): Int {
+    if (typed.length != intended.length) {
+        // A missing or extra letter. At the very end it is usually a real inflection (own/owns, then/the), so skip it.
+        val shorter = if (typed.length < intended.length) typed else intended
+        val at = shorter.indices.firstOrNull { typed[it] != intended[it] } ?: shorter.length
+        return if (at >= shorter.length) -1 else 0
+    }
+    val i = typed.indices.firstOrNull { typed[it] != intended[it] } ?: return -1
+    val rest = i + 1
+    if (typed.substring(rest) == intended.substring(rest)) {
+        return if (keysAreNeighbours(typed[i], intended[i])) 4 else -1
+    }
+    val swapped = rest < typed.length && typed[i] == intended[rest] && typed[rest] == intended[i] &&
+        typed.substring(rest + 1) == intended.substring(rest + 1)
+    return if (swapped) 2 else -1
+}
+
+private val keyRows = listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
+
+/** Whether two letters sit next to each other on a QWERTY keyboard (the rows are staggered by half a key). */
+internal fun keysAreNeighbours(a: Char, b: Char): Boolean {
+    fun x(c: Char): Double? {
+        for ((row, letters) in keyRows.withIndex()) {
+            val col = letters.indexOf(c)
+            if (col >= 0) return col + row * 0.5
+        }
+        return null
+    }
+    fun y(c: Char) = keyRows.indexOfFirst { c in it }
+    val xa = x(a) ?: return false
+    val xb = x(b) ?: return false
+    return a != b && abs(y(a) - y(b)) <= 1 && abs(xa - xb) <= 1.0
 }
 
 /**

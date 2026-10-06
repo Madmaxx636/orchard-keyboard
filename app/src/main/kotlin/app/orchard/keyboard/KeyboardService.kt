@@ -191,7 +191,11 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
         if (word.isEmpty() || word.lowercase() in rejected) return null
         val trimmed = before.dropLast(word.length).trimEnd()
         val sentenceStart = trimmed.isEmpty() || trimmed.last() in ".!?\n"
-        var fixed = AutoCorrect.fix(word) ?: Spelling.correct(word, sentenceStart, previousWord(before.dropLast(word.length))) ?: return null
+        val prev = previousWord(before.dropLast(word.length))
+        var fixed = AutoCorrect.fix(word)
+            ?: Spelling.contextFix(word, sentenceStart, prev)
+            ?: Spelling.correct(word, sentenceStart, prev)
+            ?: return null
         if (Prefs.smartPunct(this)) fixed = fixed.replace('\'', '\u2019')
         ic.deleteSurroundingText(word.length, 0)
         ic.commitText(fixed, 1)

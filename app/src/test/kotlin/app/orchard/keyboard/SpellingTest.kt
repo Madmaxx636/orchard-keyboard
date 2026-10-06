@@ -15,12 +15,11 @@ class SpellingTest {
         fun loadRealLists() {
             val assets = File("src/main/assets")
             val fixes = File(assets, "misspellings.txt").readLines().map { it.split('\t') }.filter { it.size == 2 }.associate { it[0] to it[1] }
-            val nexts = File(assets, "bigrams.txt").readLines().map { it.split(' ') }.filter { it.size >= 2 }.associate { it[0] to it.drop(1) }
             WordLists.setData(
                 File(assets, "words.txt").readLines().filter { it.isNotEmpty() },
                 File(assets, "dictionary.txt").readBytes(),
                 fixes,
-                nexts,
+                File(assets, "bigrams.txt").readBytes(),
             )
         }
     }
@@ -34,6 +33,7 @@ class SpellingTest {
         SpellConfig.keepNames = true
         SpellConfig.suggestInBar = true
         SpellConfig.useSystem = true
+        SpellConfig.useContext = true
     }
 
     @Test
@@ -185,5 +185,106 @@ class SpellingTest {
         assertNull(Spelling.correct("Wrold", allowCapital = false))        // capitalised mid-sentence: left alone
         SpellConfig.keepNames = false
         assertEquals("World", Spelling.correct("Wrold", allowCapital = false))
+    }
+
+    // --- context ("read what I'm typing") ----------------------------------------------------
+
+    /** Runs words through the same steps the keyboard uses when you finish each one. */
+    private fun typeSentence(text: String): String {
+        val out = mutableListOf<String>()
+        var prev = ""
+        for ((i, word) in text.split(' ').withIndex()) {
+            val bare = word.trimEnd('.', ',', '!', '?')
+            val tail = word.substring(bare.length)
+            val sentenceStart = i == 0
+            val fixed = AutoCorrect.fix(bare)
+                ?: Spelling.contextFix(bare, sentenceStart, prev)
+                ?: Spelling.correct(bare, sentenceStart, prev)
+                ?: bare
+            out += fixed + tail
+            prev = if (tail.isEmpty()) fixed.lowercase() else ""
+        }
+        return out.joinToString(" ")
+    }
+
+    @Test
+    fun readsTheSentenceToPickTheRightWords() {
+        assertEquals("This is a test of how this works.", typeSentence("This ia a teat of how this works."))
+    }
+
+    @Test
+    fun contextFixesRealButWrongWords() {
+        assertEquals("is", Spelling.contextFix("ia", allowCapital = false, prev = "this"))
+        assertEquals("test", Spelling.contextFix("teat", allowCapital = false, prev = "a"))
+        assertEquals("Test", Spelling.contextFix("Teat", allowCapital = true, prev = "a"))
+    }
+
+    @Test
+    fun contextLeavesNormalTextAlone() {
+        assertNull(Spelling.contextFix("test", allowCapital = false, prev = "a"))      // already right
+        assertNull(Spelling.contextFix("teat", allowCapital = false, prev = ""))       // no word before it
+        assertNull(Spelling.contextFix("Teat", allowCapital = false, prev = "a"))      // capital mid-sentence: a name
+        assertNull(Spelling.contextFix("of", allowCapital = false, prev = "because"))  // fine ("because of")
+        assertNull(Spelling.contextFix("they", allowCapital = false, prev = "license")) // common word: never second-guessed
+        assertNull(Spelling.contextFix("form", allowCapital = false, prev = "code"))
+        assertNull(Spelling.contextFix("owns", allowCapital = false, prev = "or"))      // inflection of a real word
+        assertEquals("This is a test", typeSentence("This is a test"))
+    }
+
+    @Test
+    fun contextCanBeSwitchedOffAndTunedByStrength() {
+        SpellConfig.useContext = false
+        assertNull(Spelling.contextFix("teat", allowCapital = false, prev = "a"))
+        SpellConfig.useContext = true
+        SpellConfig.strength = SpellConfig.Strength.CAREFUL
+        // "teat" is ~95x rarer than "test" and far down the list, so even Careful still fixes it
+        assertEquals("test", Spelling.contextFix("teat", allowCapital = false, prev = "a"))
+        // "ia" is rarer than "is" but not rare enough for Careful
+        assertNull(Spelling.contextFix("ia", allowCapital = false, prev = "this"))
+        SpellConfig.strength = SpellConfig.Strength.BALANCED
+        assertEquals("is", Spelling.contextFix("ia", allowCapital = false, prev = "this"))
+    }
+
+    @Test
+    fun pairTableAnswersPairQuestions() {
+        assertTrue(WordLists.pairLevel("this", "is") > 20)
+        assertEquals(0, WordLists.pairLevel("this", "ia"))
+        assertTrue(WordLists.pairLevel("a", "test") > 0)
+        assertEquals(0, WordLists.pairLevel("a", "teat"))
+    }
+
+    @Test
+    fun keyboardNeighboursDecideBetweenEquallyLikelyWords() {
+        assertTrue(keysAreNeighbours('a', 's'))
+        assertTrue(keysAreNeighbours('e', 'w'))
+        assertTrue(keysAreNeighbours('a', 'q'))     // staggered rows: a sits under q and w
+        assertTrue(keysAreNeighbours('z', 's'))
+        assertTrue(!keysAreNeighbours('t', 'm'))
+        assertTrue(!keysAreNeighbours('a', 'e'))
+        assertTrue(!keysAreNeighbours('a', 'a'))
+        // "teat" -> "test" is a neighbouring-key slip; "teat" -> "team" is not, even though "a team" is a commoner pair
+        assertTrue(typoPlausibility("teat", "test") > 0)
+        assertEquals(-1, typoPlausibility("teat", "team"))
+        assertTrue(typoPlausibility("hte", "the") > 0)          // swapped letters
+        assertEquals(0, typoPlausibility("tst", "test"))        // missing letter in the middle
+        assertEquals(-1, typoPlausibility("owns", "own"))       // extra last letter: an inflection, not a slip
+        assertEquals(-1, typoPlausibility("then", "the"))
+        assertEquals("test", Spelling.contextFix("teat", allowCapital = false, prev = "a"))
+    }
+
+    @Test
+    fun plainTypoFixerLeavesInflectionsOfRealWordsAlone() {
+        // "executables" is not in the dictionary, but it is "executable" + s, so it must not be "fixed".
+        assertNull(Spelling.correct("executables", allowCapital = false))
+        assertEquals("beautiful", Spelling.correct("beautful", allowCapital = false))
+    }
+
+    @Test
+    fun aTypoTypedOnceIsNotTreatedAsTaught() {
+        // Learner has no storage in unit tests, so its counts can be driven directly.
+        Learner.learn("this", "iaqz")
+        assertTrue(!Learner.contains("iaqz"))
+        Learner.learn("this", "iaqz")
+        assertTrue(Learner.contains("iaqz"))
     }
 }
