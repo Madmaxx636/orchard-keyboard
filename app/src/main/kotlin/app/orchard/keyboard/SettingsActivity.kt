@@ -65,7 +65,7 @@ class SettingsActivity : Activity() {
         col.addView(choice("One-handed mode", "one_handed", listOf("Off", "Left hand", "Right hand"), Prefs.oneHanded(this)))
 
         col.addView(heading("Typing"))
-        col.addView(toggle("Auto-correction and text shortcuts", "auto_correct", Prefs.autoCorrect(this)))
+        col.addView(toggle("Auto-correction (fix words as you finish them)", "auto_correct", Prefs.autoCorrect(this)))
         col.addView(toggle("Smart punctuation (curly quotes, em-dash)", "smart_punct", Prefs.smartPunct(this)))
         col.addView(toggle("Auto-capitalization", "auto_cap", Prefs.autoCap(this)))
         col.addView(toggle("Word suggestions", "suggestions", Prefs.suggestions(this)))
@@ -82,6 +82,23 @@ class SettingsActivity : Activity() {
                 .show()
         })
         col.addView(toggle("Double space inserts a period", "double_space", Prefs.doubleSpacePeriod(this)))
+
+        col.addView(heading("Spelling"))
+        col.addView(toggle("Fix common misspellings and contractions", "fix_misspellings", Prefs.fixMisspellings(this)))
+        col.addView(toggle("Fix other typos using the word lists", "spell_fix", Prefs.spellFix(this)))
+        col.addView(choice("Spelling strength", "spell_strength", listOf("Careful", "Balanced", "Eager"), Prefs.spellStrength(this)))
+        col.addView(toggle("Text shortcuts (e.g. omw)", "shortcuts", Prefs.shortcuts(this)))
+        col.addView(toggle("Leave capitalized words (names) alone", "spell_names", Prefs.spellNames(this)))
+        col.addView(toggle("Show spelling fix in the suggestion bar", "spell_bar", Prefs.spellBar(this)))
+        if (Speller.supported) {
+            col.addView(toggle("Also ask the system spell checker", "spell_system", Prefs.spellSystem(this)))
+        }
+        col.addView(TextView(this).apply {
+            text = "Careful: words of 6+ letters, one edit away. Balanced: 5+ letters, two edits for long words. " +
+                "Eager: 4+ letters and bolder fixes. Backspace right after a correction always undoes it."
+            textSize = 13f
+            setPadding(0, dp(4), 0, 0)
+        })
 
         col.addView(heading("Feel"))
         col.addView(toggle("Haptic feedback", "haptic", Prefs.haptic(this)))

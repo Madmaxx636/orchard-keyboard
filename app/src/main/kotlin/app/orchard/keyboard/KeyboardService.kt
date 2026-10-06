@@ -35,6 +35,14 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
         Learner.init(this)
         Speller.init(this)
         Speller.onResult = { refreshSuggestions() }
+        SpellConfig.load(this)
+        getSharedPreferences("prefs", MODE_PRIVATE).registerOnSharedPreferenceChangeListener(prefListener)
+    }
+
+    // Held in a field because SharedPreferences only keeps a weak reference to its listeners.
+    private val prefListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        SpellConfig.load(this)
+        if (::kv.isInitialized) refreshSuggestions()
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -43,6 +51,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
     }
 
     override fun onDestroy() {
+        getSharedPreferences("prefs", MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(prefListener)
         Speller.onResult = null
         Speller.shutdown()
         Learner.save()
@@ -291,7 +300,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
             val before = currentInputConnection?.getTextBeforeCursor(40, 0)?.toString().orEmpty()
             currentWord = before.takeLastWhile(::isWordChar)
             prevWord = previousWord(before.dropLast(currentWord.length))
-            if (currentWord.length >= 3) Speller.request(currentWord)
+            if (SpellConfig.useSystem && currentWord.length >= 3) Speller.request(currentWord)
             suggestions = Suggestions.forWord(currentWord, prevWord)
         }
         kv.suggestions = suggestions.map { it.label }

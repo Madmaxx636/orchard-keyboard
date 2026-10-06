@@ -32,7 +32,7 @@ object Suggestions {
             matches = (matches + more).distinctBy { it.lowercase() }.take(2)
         }
         // Nothing starts with what was typed, so offer the spelling fix in the middle slot instead.
-        if (matches.isEmpty()) matches = listOfNotNull(Spelling.correct(word, allowCapital = true, prev = prev))
+        if (matches.isEmpty()) matches = listOfNotNull(Spelling.suggest(word, allowCapital = true, prev = prev))
         val out = mutableListOf(Suggestion("\"$word\"", word))
         matches.forEach { out += Suggestion(it, it) }
         while (out.size < 3) out += Suggestion("", "")

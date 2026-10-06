@@ -14,6 +14,14 @@ object Prefs {
     fun autoCorrect(c: Context) = sp(c).getBoolean("auto_correct", true)
     fun smartPunct(c: Context) = sp(c).getBoolean("smart_punct", true)
     fun learn(c: Context) = sp(c).getBoolean("learn", true)
+    fun spellFix(c: Context) = sp(c).getBoolean("spell_fix", true)
+    fun fixMisspellings(c: Context) = sp(c).getBoolean("fix_misspellings", true)
+    fun shortcuts(c: Context) = sp(c).getBoolean("shortcuts", true)
+    fun spellNames(c: Context) = sp(c).getBoolean("spell_names", true)
+    fun spellBar(c: Context) = sp(c).getBoolean("spell_bar", true)
+    fun spellSystem(c: Context) = sp(c).getBoolean("spell_system", true)
+    /** 0 = careful, 1 = balanced, 2 = eager. */
+    fun spellStrength(c: Context) = sp(c).getInt("spell_strength", 1)
     fun autoCap(c: Context) = sp(c).getBoolean("auto_cap", true)
 
     /** 0 = follow system, 1 = light, 2 = dark. */

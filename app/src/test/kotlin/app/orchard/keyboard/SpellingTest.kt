@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.BeforeClass
 import org.junit.Test
 
@@ -22,6 +23,17 @@ class SpellingTest {
                 nexts,
             )
         }
+    }
+
+    @After
+    fun resetSettings() {
+        SpellConfig.fixTypos = true
+        SpellConfig.knownMisspellings = true
+        SpellConfig.shortcuts = true
+        SpellConfig.strength = SpellConfig.Strength.BALANCED
+        SpellConfig.keepNames = true
+        SpellConfig.suggestInBar = true
+        SpellConfig.useSystem = true
     }
 
     @Test
@@ -107,5 +119,71 @@ class SpellingTest {
         // after "I", "am" is a far likelier continuation of "a" than the generally commoner "a"-words
         val after = Suggestions.forWord("a", "i").map { it.text }
         assertTrue(after.toString(), "am" in after)
+    }
+
+    // --- spelling settings -------------------------------------------------------------------
+
+    @Test
+    fun defaultsMatchWhatWasTestedOnThePhone() {
+        assertEquals(SpellConfig.Strength.BALANCED, SpellConfig.strength)
+        assertEquals("occurrence", Spelling.correct("ocurrance", allowCapital = false))   // two edits, 9 letters
+        assertEquals("definitely", AutoCorrect.fix("definatly"))
+        assertEquals("On my way!", AutoCorrect.fix("omw"))
+    }
+
+    @Test
+    fun turningOffTypoFixingStopsCorrectionButNotTheBarSuggestion() {
+        SpellConfig.fixTypos = false
+        assertNull(Spelling.correct("wrold", allowCapital = false))
+        assertEquals("world", Spelling.suggest("wrold", allowCapital = false))
+    }
+
+    @Test
+    fun turningOffTheBarSuggestionKeepsCorrection() {
+        SpellConfig.suggestInBar = false
+        assertNull(Spelling.suggest("wrold", allowCapital = false))
+        assertEquals("world", Spelling.correct("wrold", allowCapital = false))
+        // and the suggestion bar really has no fix in its middle slot
+        val bar = Suggestions.forWord("wrold", "").map { it.text }
+        assertTrue(bar.toString(), "world" !in bar)
+    }
+
+    @Test
+    fun knownMisspellingsAndShortcutsHaveTheirOwnSwitches() {
+        SpellConfig.knownMisspellings = false
+        assertNull(AutoCorrect.fix("recieve"))
+        assertNull(AutoCorrect.fix("abandonned"))
+        assertEquals("On my way!", AutoCorrect.fix("omw"))      // shortcuts are separate
+
+        SpellConfig.knownMisspellings = true
+        SpellConfig.shortcuts = false
+        assertNull(AutoCorrect.fix("omw"))
+        assertEquals("receive", AutoCorrect.fix("recieve"))
+    }
+
+    @Test
+    fun careful_ignoresShortWordsAndTwoEditTypos() {
+        SpellConfig.strength = SpellConfig.Strength.CAREFUL
+        assertNull(Spelling.correct("ocurrance", allowCapital = false))   // needs two edits
+        assertNull(Spelling.correct("wrold", allowCapital = false))        // only 5 letters
+        assertEquals("beautiful", Spelling.correct("beautful", allowCapital = false))   // 8 letters, one edit
+    }
+
+    @Test
+    fun eager_fixesShorterWordsAndTwoEditsSooner() {
+        SpellConfig.strength = SpellConfig.Strength.EAGER
+        assertEquals("world", Spelling.correct("wrold", allowCapital = false))
+        // a 4-letter word is now eligible (it was left alone at Balanced)
+        SpellConfig.strength = SpellConfig.Strength.BALANCED
+        assertNull(Spelling.correct("wrld", allowCapital = false))
+        SpellConfig.strength = SpellConfig.Strength.EAGER
+        assertEquals("world", Spelling.correct("wrld", allowCapital = false))
+    }
+
+    @Test
+    fun namesRuleCanBeTurnedOff() {
+        assertNull(Spelling.correct("Wrold", allowCapital = false))        // capitalised mid-sentence: left alone
+        SpellConfig.keepNames = false
+        assertEquals("World", Spelling.correct("Wrold", allowCapital = false))
     }
 }

@@ -4,36 +4,46 @@ import kotlin.math.abs
 import kotlin.math.ln
 
 /**
- * Fixes misspellings that are one edit away from a common word.
+ * Fixes misspellings that are one or two edits away from a common word, as the settings in [SpellConfig] allow.
  *
  * Words are only changed when they are not in the big dictionary and not something the user has taught the
- * keyboard; the replacement is the most frequent common word one edit away.
+ * keyboard.
  */
 object Spelling {
-    private const val MIN_LENGTH = 5
     private const val MAX_LENGTH = 20
 
     private fun isKnown(lower: String) = WordLists.contains(lower) || Learner.contains(lower)
+
+    /** The fix to apply to a finished word, or null to leave it alone. Off when "fix typos" is off. */
+    fun correct(word: String, allowCapital: Boolean, prev: String = ""): String? =
+        if (SpellConfig.fixTypos) find(word, allowCapital, prev) else null
+
+    /** The fix to show in the suggestion bar while typing. Off when "show spelling fix in the bar" is off. */
+    fun suggest(word: String, allowCapital: Boolean, prev: String = ""): String? =
+        if (SpellConfig.suggestInBar) find(word, allowCapital, prev) else null
 
     /**
      * The corrected spelling of [word], or null to leave it alone.
      * [allowCapital] says whether a leading capital may be ordinary (sentence start) rather than a name.
      */
-    fun correct(word: String, allowCapital: Boolean, prev: String = ""): String? {
+    private fun find(word: String, allowCapital: Boolean, prev: String): String? {
         if (!WordLists.ready) return null
-        if (word.length !in MIN_LENGTH..MAX_LENGTH) return null
+        val strength = SpellConfig.strength
+        if (word.length !in strength.minLength..MAX_LENGTH) return null
         val lower = word.lowercase()
         if (!lower.all { it in 'a'..'z' }) return null              // apostrophes, accents, digits
         if (word.drop(1).any { it.isUpperCase() }) return null      // ALL CAPS and camelCase
         val capitalized = word[0].isUpperCase()
-        if (capitalized && !allowCapital) return null               // mid-sentence capital: probably a name
+        if (capitalized && !allowCapital && SpellConfig.keepNames) return null   // mid-sentence capital: probably a name
         if (isKnown(lower)) return null
 
-        // The system spell checker (Google edition only) may know fixes our own lists cannot, e.g. "definatly".
-        Speller.lookup(word)?.let { s ->
-            val ok = s.isNotEmpty() && s.none { it.isWhitespace() } && s[0].lowercaseChar() == lower[0] &&
-                kotlin.math.abs(s.length - word.length) <= 3
-            if (ok) return if (capitalized) s.replaceFirstChar { it.uppercase() } else s
+        // The system spell checker (Google edition only) may know fixes our own lists cannot.
+        if (SpellConfig.useSystem) {
+            Speller.lookup(word)?.let { s ->
+                val ok = s.isNotEmpty() && s.none { it.isWhitespace() } && s[0].lowercaseChar() == lower[0] &&
+                    abs(s.length - word.length) <= 3
+                if (ok) return if (capitalized) s.replaceFirstChar { it.uppercase() } else s
+            }
         }
 
         val best = nearest(lower, prev) ?: return null
@@ -47,7 +57,8 @@ object Spelling {
      */
     private fun nearest(lower: String, prev: String): String? {
         val pool = WordLists.pool(lower[0]) ?: return null
-        val maxEdits = if (lower.length >= 7) 2 else 1
+        val strength = SpellConfig.strength
+        val maxEdits = if (lower.length >= strength.twoEditsFrom) 2 else 1
         val likelyNext = WordLists.nextWords(prev)
         var best: String? = null
         var bestCost = Double.MAX_VALUE
@@ -58,7 +69,7 @@ object Spelling {
             if (d == 0 || d > maxEdits) continue
             // A word that often follows the previous word is worth as much as one 8 times more common.
             val context = if (c in likelyNext) CONTEXT_BONUS else 0.0
-            val cost = d * EDIT_COST + ln(pool.ranks[i] + 2.0) / LN2 - context
+            val cost = d * strength.editCost + ln(pool.ranks[i] + 2.0) / LN2 - context
             if (cost < bestCost) {
                 bestCost = cost
                 best = c
@@ -67,7 +78,6 @@ object Spelling {
         return best
     }
 
-    private const val EDIT_COST = 4.0
     private const val CONTEXT_BONUS = 3.0
     private val LN2 = ln(2.0)
 }

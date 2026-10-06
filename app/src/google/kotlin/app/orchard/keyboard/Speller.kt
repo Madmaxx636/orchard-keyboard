@@ -17,6 +17,8 @@ import android.view.textservice.TextServicesManager
  * enabled, nothing is ever cached and the keyboard falls back to its own lists.
  */
 object Speller {
+    const val supported = true
+
     var onResult: (() -> Unit)? = null
 
     private val main by lazy { Handler(Looper.getMainLooper()) }

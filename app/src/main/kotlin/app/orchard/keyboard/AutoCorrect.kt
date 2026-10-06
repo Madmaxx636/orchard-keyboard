@@ -142,7 +142,14 @@ object AutoCorrect {
     /** The corrected form of [word], or null when it should be left alone. */
     fun fix(word: String): String? {
         val w = word.replace('’', '\'')
-        val replacement = map[w.lowercase()] ?: WordLists.misspelling(w.lowercase()) ?: return null
+        val key = w.lowercase()
+        // "omw" is a text shortcut; everything else here is a misspelling or contraction fix.
+        if (key == "omw") {
+            if (!SpellConfig.shortcuts) return null
+        } else if (!SpellConfig.knownMisspellings) {
+            return null
+        }
+        val replacement = map[key] ?: WordLists.misspelling(key) ?: return null
         val cased = when {
             replacement[0].isUpperCase() -> replacement
             w.length > 1 && w.all { it.isUpperCase() || it == '\'' } && !replacement.contains(' ') -> replacement.uppercase()
