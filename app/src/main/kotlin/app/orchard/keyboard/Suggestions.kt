@@ -31,8 +31,28 @@ object Suggestions {
                 .map { matchCase(word, it) }
             matches = (matches + more).distinctBy { it.lowercase() }.take(2)
         }
-        // Nothing starts with what was typed, so offer the spelling fix in the middle slot instead.
-        if (matches.isEmpty()) matches = listOfNotNull(Spelling.suggest(word, allowCapital = true, prev = prev))
+        // Nothing starts with what was typed, so offer fixes instead: the system checker's own suggestions (if its
+        // switch is on) and our own spelling fix.
+        if (matches.isEmpty()) {
+            val system = if (SpellConfig.useSystem && SpellConfig.suggestInBar) {
+                Speller.suggestions(word)
+                    .filter { s -> s.isNotEmpty() && s.all { it.isLetter() || it == '\'' } && !s.equals(word, ignoreCase = true) }
+                    .map { matchCase(word, it) }
+            } else {
+                emptyList()
+            }
+            // The correction table runs first when you press space, so its answer goes first here too.
+            val table = AutoCorrect.fix(word)?.takeIf { f -> f.all { it.isLetter() || it == '\'' } }
+            matches = (listOfNotNull(table) + system + listOfNotNull(Spelling.suggest(word, allowCapital = true, prev = prev)))
+                .distinctBy { it.lowercase() }
+                .take(2)
+        }
+        // A fix the keyboard would apply on space goes first, so you can see what is about to change.
+        if (SpellConfig.suggestInBar) {
+            Spelling.contextFix(word, allowCapital = true, prev = prev)?.let { fix ->
+                matches = (listOf(fix) + matches).distinctBy { it.lowercase() }.take(2)
+            }
+        }
         val out = mutableListOf(Suggestion("\"$word\"", word))
         matches.forEach { out += Suggestion(it, it) }
         while (out.size < 3) out += Suggestion("", "")

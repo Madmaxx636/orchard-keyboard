@@ -65,3 +65,8 @@ missing or extra last letter (own/owns), accepts a substituted letter only if th
 team), and never touches capitalised mid-sentence words or words you have taught the keyboard (typed twice or more).
 Run over about 16,000 words of correct English it changed 2 words (both the legitimate `i` to `I`).
 It cannot judge grammar, only the previous word, and it needs a previous word, so the first word of a sentence is left alone.
+
+## Suggestion bar
+The middle slot (bold) shows what pressing space would do: the context fix (`teat` shows `test`), or, when nothing starts with what you
+typed, the correction table's fix first, then the system checker's own suggestions (if its switch is on), then our own spelling fix.
+Otherwise it shows ordinary completions. Turn the fixes off with "Show spelling fix in the suggestion bar".

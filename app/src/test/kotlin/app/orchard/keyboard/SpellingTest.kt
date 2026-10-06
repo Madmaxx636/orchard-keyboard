@@ -287,4 +287,46 @@ class SpellingTest {
         Learner.learn("this", "iaqz")
         assertTrue(Learner.contains("iaqz"))
     }
+
+    // --- suggestion bar ----------------------------------------------------------------------
+
+    private fun bar(word: String, prev: String) = Suggestions.forWord(word, prev).map { it.text }
+
+    @Test
+    fun barShowsTheSystemCheckersSuggestionsForATypo() {
+        Speller.cacheResult("wxqzj", listOf("world", "word", "two words", "wxqzj"))   // junk entries are filtered out
+        assertEquals(listOf("wxqzj", "world", "word"), bar("wxqzj", ""))
+    }
+
+    @Test
+    fun barLeavesOutTheSystemSuggestionsWhenTheirSwitchOrTheBarFixIsOff() {
+        Speller.cacheResult("wxqzk", listOf("world", "word"))
+        SpellConfig.useSystem = false
+        assertEquals(listOf("wxqzk", "", ""), bar("wxqzk", ""))
+        SpellConfig.useSystem = true
+        SpellConfig.suggestInBar = false
+        assertEquals(listOf("wxqzk", "", ""), bar("wxqzk", ""))
+    }
+
+    @Test
+    fun barShowsTheContextFixFirstSoYouCanSeeWhatWillChange() {
+        assertEquals("test", bar("teat", "a")[1])
+        assertEquals("is", bar("ia", "this")[1])
+        SpellConfig.suggestInBar = false
+        assertTrue("test" !in bar("teat", "a"))
+    }
+
+    @Test
+    fun barLeavesNormalWordsAlone() {
+        val b = bar("unfortun", "")
+        assertEquals("unfortun", b[0])
+        assertTrue(b.toString(), b[1].startsWith("unfortun") && b[1].length > 8)   // ordinary completions, not a "fix"
+    }
+
+    @Test
+    fun barPutsTheCorrectionTableFirstBecauseThatIsWhatSpaceApplies() {
+        Speller.cacheResult("definatly", listOf("defiantly", "definitely"))
+        assertEquals(listOf("definatly", "definitely", "defiantly"), bar("definatly", "this"))
+        assertEquals("definitely", AutoCorrect.fix("definatly"))
+    }
 }

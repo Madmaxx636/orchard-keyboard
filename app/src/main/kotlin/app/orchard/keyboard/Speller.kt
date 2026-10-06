@@ -22,7 +22,7 @@ object Speller {
 
     private val main by lazy { Handler(Looper.getMainLooper()) }
     private var session: SpellCheckerSession? = null
-    private val cache = HashMap<String, String>()          // lowercase word -> best suggestion ("" = looks fine)
+    private val cache = HashMap<String, List<String>>()     // lowercase word -> suggestions (empty = looks fine)
     private val pending = HashMap<Int, String>()            // request cookie -> lowercase word
     private var nextCookie = 1
 
@@ -36,7 +36,7 @@ object Speller {
                     val info = sentence.getSuggestionsInfoAt(i)
                     val word = pending.remove(info.cookie) ?: pending.values.singleOrNull() ?: continue
                     val typo = info.suggestionsAttributes and SuggestionsInfo.RESULT_ATTR_LOOKS_LIKE_TYPO != 0
-                    cache[word] = if (typo && info.suggestionsCount > 0) info.getSuggestionAt(0) else ""
+                    cacheResult(word, if (typo) (0 until info.suggestionsCount).map { info.getSuggestionAt(it) } else emptyList())
                     changed = true
                 }
             }
@@ -62,8 +62,16 @@ object Speller {
         s.getSentenceSuggestions(arrayOf(TextInfo(word, cookie, 0)), 3)
     }
 
+    /** Remembers the checker's answer for a word (also used by tests). */
+    internal fun cacheResult(lowerWord: String, suggestions: List<String>) {
+        cache[lowerWord] = suggestions
+    }
+
     /** The system checker's top suggestion for [word], if it flagged it as a typo and we have already asked. */
-    fun lookup(word: String): String? = cache[word.lowercase()]?.takeIf { it.isNotEmpty() }
+    fun lookup(word: String): String? = cache[word.lowercase()]?.firstOrNull()
+
+    /** All the suggestions the checker gave for [word] (best first), or empty if it did not flag it or we have not asked. */
+    fun suggestions(word: String): List<String> = cache[word.lowercase()].orEmpty()
 
     fun shutdown() {
         if (session != null) android.util.Log.i("OrchardSpell", "system spell checker session closed")
