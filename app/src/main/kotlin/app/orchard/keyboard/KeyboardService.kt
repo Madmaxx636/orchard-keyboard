@@ -21,6 +21,9 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
     private var textMode = true          // false for URL/email/password style fields
     private var suggestionsOn = true
     private var currentWord = ""
+    private var prevWord = ""
+    /** Words whose auto-correction the user undid; we leave those alone for the rest of the session. */
+    private val rejected = HashSet<String>()
     private var suggestions: List<Suggestion> = emptyList()
 
     /** (what the user typed, what we replaced it with) while backspace can still undo an auto-correction. */
@@ -29,6 +32,17 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
     override fun onCreate() {
         super.onCreate()
         Suggestions.init(this)
+        Learner.init(this)
+    }
+
+    override fun onFinishInputView(finishingInput: Boolean) {
+        super.onFinishInputView(finishingInput)
+        Learner.save()
+    }
+
+    override fun onDestroy() {
+        Learner.save()
+        super.onDestroy()
     }
 
     override fun onCreateInputView(): View {
@@ -130,7 +144,10 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
         val ic = currentInputConnection ?: return
         var out = text
         if (textMode && text.length == 1) {
-            if (text[0] in ".,!?;:") tryAutoCorrect()
+            if (text[0] in ".,!?;:") {
+                tryAutoCorrect()
+                learnBefore()
+            }
             if (Prefs.smartPunct(this)) out = smartPunctuation(ic, text)
         }
         undo = null
@@ -157,8 +174,8 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
         if (!textMode || !Prefs.autoCorrect(this)) return null
         val ic = currentInputConnection ?: return null
         val before = ic.getTextBeforeCursor(40, 0)?.toString().orEmpty()
-        val word = before.takeLastWhile { it.isLetter() || it == '\'' || it == '\u2019' }
-        if (word.isEmpty()) return null
+        val word = before.takeLastWhile(::isWordChar)
+        if (word.isEmpty() || word.lowercase() in rejected) return null
         var fixed = AutoCorrect.fix(word) ?: return null
         if (Prefs.smartPunct(this)) fixed = fixed.replace('\'', '\u2019')
         ic.deleteSurroundingText(word.length, 0)
@@ -174,6 +191,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
         if (ic != null && u != null && ic.getTextBeforeCursor(u.second.length + 1, 0)?.toString() == u.second + " ") {
             ic.deleteSurroundingText(u.second.length + 1, 0)
             ic.commitText(u.first, 1)
+            rejected.add(u.first.lowercase())
             return
         }
         sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
@@ -196,6 +214,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
         val ic = currentInputConnection ?: return
         val now = SystemClock.uptimeMillis()
         val corrected = tryAutoCorrect()
+        learnBefore()
         val before = ic.getTextBeforeCursor(2, 0)
         val doublePeriod = textMode && Prefs.doubleSpacePeriod(this) &&
             now - lastSpaceTime < 500 && before?.length == 2 &&
@@ -216,6 +235,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
         val info = currentInputEditorInfo
         val ic = currentInputConnection ?: return
         tryAutoCorrect()
+        learnBefore()
         undo = null
         if (info == null || returnActsAsEnter(info)) {
             sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
@@ -263,8 +283,9 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
             suggestions = emptyList()
         } else {
             val before = currentInputConnection?.getTextBeforeCursor(40, 0)?.toString().orEmpty()
-            currentWord = before.takeLastWhile { it.isLetter() || it == '\'' || it == '\u2019' }
-            suggestions = Suggestions.forWord(currentWord)
+            currentWord = before.takeLastWhile(::isWordChar)
+            prevWord = previousWord(before.dropLast(currentWord.length))
+            suggestions = Suggestions.forWord(currentWord, prevWord)
         }
         kv.suggestions = suggestions.map { it.label }
     }
@@ -274,9 +295,39 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
         if (s.text.isEmpty()) return
         val ic = currentInputConnection ?: return
         if (currentWord.isNotEmpty()) ic.deleteSurroundingText(currentWord.length, 0)
-        ic.commitText(s.text + " ", 1)
+        val inserted = if (Prefs.smartPunct(this)) s.text.replace('\'', '\u2019') else s.text
+        ic.commitText(inserted + " ", 1)
+        if (suggestionsOn && Prefs.learn(this)) Learner.learn(prevWord, s.text)
         lastSpaceTime = 0
         refreshShift()
         refreshSuggestions()
+    }
+
+    // --- learning --------------------------------------------------------------------------
+
+    private fun isWordChar(c: Char) = c.isLetter() || c == '\'' || c == '\u2019'
+
+    /** The word before [rest] (the text preceding the current word), or "" at the start of a sentence. */
+    private fun previousWord(rest: String): String =
+        if (rest.isNotEmpty() && rest.last().isWhitespace()) {
+            rest.trimEnd().takeLastWhile(::isWordChar).lowercase().replace('\u2019', '\'')
+        } else {
+            ""
+        }
+
+    /** Records the word just finished, and the word before it. Skipped in password, email and URL fields. */
+    private fun learnBefore() {
+        if (!suggestionsOn || !Prefs.learn(this)) return
+        val ic = currentInputConnection ?: return
+        val before = ic.getTextBeforeCursor(60, 0)?.toString().orEmpty()
+        val word = before.takeLastWhile(::isWordChar)
+        if (word.length < 2) return
+        val rest = before.dropLast(word.length)
+        val trimmed = rest.trimEnd()
+        val sentenceStart = trimmed.isEmpty() || trimmed.last() in ".!?\n"
+        // A capital that is only there because the sentence started is not part of the word.
+        val plainCapital = word[0].isUpperCase() && word.drop(1).all { !it.isUpperCase() } &&
+            !word.startsWith("I'") && !word.startsWith("I\u2019")
+        Learner.learn(previousWord(rest), if (sentenceStart && plainCapital) word.lowercase() else word)
     }
 }

@@ -1,0 +1,112 @@
+package app.orchard.keyboard
+
+import android.content.Context
+import java.io.File
+
+/**
+ * Remembers the words you type and which word tends to follow which, so they rank first in completions and
+ * next-word predictions. Everything stays in one file in the app's private storage; nothing leaves the phone.
+ */
+object Learner {
+    private class Entry(var form: String, var count: Int)
+
+    private const val MAX_WORDS = 6000
+    private const val KEEP_WORDS = 5000
+    private const val MAX_PAIRS = 8000
+    private const val SAVE_EVERY = 30
+
+    private val words = HashMap<String, Entry>()
+    private val pairs = HashMap<String, HashMap<String, Int>>()
+    private var file: File? = null
+    private var pending = 0
+
+    @Synchronized
+    fun init(context: Context) {
+        if (file != null) return
+        val f = File(context.applicationContext.filesDir, "learned.txt")
+        file = f
+        if (!f.exists()) return
+        f.forEachLine { line ->
+            val p = line.split('\t')
+            val n = p.lastOrNull()?.toIntOrNull() ?: return@forEachLine
+            when {
+                p[0] == "u" && p.size == 3 -> words[p[1].lowercase()] = Entry(p[1], n)
+                p[0] == "b" && p.size == 4 -> pairs.getOrPut(p[1]) { HashMap() }[p[2]] = n
+            }
+        }
+    }
+
+    /** Counts [word] (and that it followed [prev], when known). [word] keeps the casing it should be suggested in. */
+    @Synchronized
+    fun learn(prev: String, word: String) {
+        val w = word.replace('’', '\'')
+        if (w.length !in 2..24) return
+        val key = w.lowercase()
+        val e = words.getOrPut(key) { Entry(w, 0) }
+        e.count++
+        e.form = w
+        if (prev.isNotEmpty()) {
+            val m = pairs.getOrPut(prev) { HashMap() }
+            m[key] = (m[key] ?: 0) + 1
+        }
+        if (++pending >= SAVE_EVERY) {
+            prune()
+            saveLocked()
+        }
+    }
+
+    /** Learned words starting with [prefix], most used first. */
+    @Synchronized
+    fun completions(prefix: String, limit: Int): List<String> =
+        words.values
+            .filter { it.form.length > prefix.length && it.form.startsWith(prefix, ignoreCase = true) }
+            .sortedByDescending { it.count }
+            .take(limit)
+            .map { it.form }
+
+    /** Words you usually type after [prev], most used first. */
+    @Synchronized
+    fun next(prev: String, limit: Int): List<String> {
+        if (prev.isEmpty()) return emptyList()
+        return pairs[prev].orEmpty().entries
+            .sortedByDescending { it.value }
+            .take(limit)
+            .map { words[it.key]?.form ?: it.key }
+    }
+
+    @Synchronized
+    fun save() {
+        if (pending > 0) saveLocked()
+    }
+
+    @Synchronized
+    fun clear(context: Context) {
+        init(context)
+        words.clear()
+        pairs.clear()
+        pending = 0
+        file?.delete()
+    }
+
+    private fun prune() {
+        if (words.size > MAX_WORDS) {
+            val drop = words.entries.sortedBy { it.value.count }.take(words.size - KEEP_WORDS).map { it.key }
+            drop.forEach { words.remove(it) }
+        }
+        if (pairs.values.sumOf { it.size } > MAX_PAIRS) {
+            pairs.values.forEach { m -> m.entries.removeAll { it.value <= 1 } }
+            pairs.entries.removeAll { it.value.isEmpty() }
+        }
+    }
+
+    private fun saveLocked() {
+        val f = file ?: return
+        val tmp = File(f.parentFile, f.name + ".tmp")
+        tmp.bufferedWriter().use { out ->
+            words.values.forEach { out.write("u\t${it.form}\t${it.count}\n") }
+            pairs.forEach { (prev, m) -> m.forEach { (next, n) -> out.write("b\t$prev\t$next\t$n\n") } }
+        }
+        tmp.renameTo(f)
+        pending = 0
+    }
+}

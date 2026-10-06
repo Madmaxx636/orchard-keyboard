@@ -64,6 +64,18 @@ class SettingsActivity : Activity() {
         col.addView(toggle("Smart punctuation (curly quotes, em-dash)", "smart_punct", Prefs.smartPunct(this)))
         col.addView(toggle("Auto-capitalization", "auto_cap", Prefs.autoCap(this)))
         col.addView(toggle("Word suggestions", "suggestions", Prefs.suggestions(this)))
+        col.addView(toggle("Learn from what I type", "learn", Prefs.learn(this)))
+        col.addView(button("Forget learned words") {
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Forget learned words?")
+                .setMessage("This deletes the words and word pairs the keyboard has learned from you.")
+                .setPositiveButton("Forget") { _, _ ->
+                    Learner.clear(this)
+                    android.widget.Toast.makeText(this, "Learned words deleted", android.widget.Toast.LENGTH_SHORT).show()
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+        })
         col.addView(toggle("Double space inserts a period", "double_space", Prefs.doubleSpacePeriod(this)))
 
         col.addView(heading("Feel"))

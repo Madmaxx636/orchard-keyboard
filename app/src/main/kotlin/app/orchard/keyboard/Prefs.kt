@@ -13,6 +13,7 @@ object Prefs {
     fun doubleSpacePeriod(c: Context) = sp(c).getBoolean("double_space", true)
     fun autoCorrect(c: Context) = sp(c).getBoolean("auto_correct", true)
     fun smartPunct(c: Context) = sp(c).getBoolean("smart_punct", true)
+    fun learn(c: Context) = sp(c).getBoolean("learn", true)
     fun autoCap(c: Context) = sp(c).getBoolean("auto_cap", true)
 
     /** 0 = follow system, 1 = light, 2 = dark. */

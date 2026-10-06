@@ -24,22 +24,28 @@ object Suggestions {
         }.start()
     }
 
-    fun forWord(word: String): List<Suggestion> {
+    fun forWord(word: String, prev: String): List<Suggestion> {
         if (word.isEmpty()) {
-            return listOf(Suggestion("I", "I"), Suggestion("The", "The"), Suggestion("I'm", "I'm"))
+            val defaults = listOf("I", "The", "I'm")
+            return (Learner.next(prev, 3) + defaults)
+                .distinctBy { it.lowercase() }
+                .take(3)
+                .map { Suggestion(it, it) }
         }
         val lower = word.lowercase()
-        val matches = words.asSequence()
+        val base = words.asSequence()
             .filter { it.length > lower.length && it.startsWith(lower, ignoreCase = true) }
-            .map { matchCase(word, it) }
             .take(2)
             .toList()
-        val literal = Suggestion("\"$word\"", word)
-        val out = mutableListOf(literal)
-        // iOS puts the best completion in the middle slot.
+        // Words you type yourself come first, then the general list. iOS puts the best guess in the middle slot.
+        val matches = (Learner.completions(word, 2) + base)
+            .distinctBy { it.lowercase() }
+            .take(2)
+            .map { matchCase(word, it) }
+        val out = mutableListOf(Suggestion("\"$word\"", word))
         matches.forEach { out += Suggestion(it, it) }
         while (out.size < 3) out += Suggestion("", "")
-        return if (matches.isNotEmpty()) listOf(out[0], out[1], out[2]) else out
+        return out
     }
 
     private fun matchCase(typed: String, candidate: String): String = when {
