@@ -4,7 +4,7 @@ enum class Layer { LETTERS, NUMBERS, SYMBOLS, EMOJI }
 
 enum class Shift { OFF, ON, CAPS }
 
-enum class KeyType { CHAR, SHIFT, DELETE, MODE_NUM, MODE_SYM, MODE_ABC, GLOBE, EMOJI, SPACE, RETURN }
+enum class KeyType { CHAR, SHIFT, DELETE, MODE_NUM, MODE_SYM, MODE_ABC, EMOJI, SPACE, RETURN }
 
 class Key(val type: KeyType, val label: String = "", val weight: Float = 1f) {
     val rect = android.graphics.RectF()
@@ -14,42 +14,31 @@ class Key(val type: KeyType, val label: String = "", val weight: Float = 1f) {
 object Layouts {
     private fun chars(s: String, weight: Float = 1f) = s.map { Key(KeyType.CHAR, it.toString(), weight) }
 
-    private fun bottomRow(mode: Key, showGlobe: Boolean): List<Key> =
-        if (showGlobe) {
-            listOf(
-                mode,
-                Key(KeyType.EMOJI, weight = 1.1f),
-                Key(KeyType.GLOBE, weight = 1.1f),
-                Key(KeyType.SPACE, "space", 4.4f),
-                Key(KeyType.RETURN, "return", 2.2f),
-            )
-        } else {
-            listOf(
-                mode,
-                Key(KeyType.EMOJI, weight = 1.3f),
-                Key(KeyType.SPACE, "space", 5.1f),
-                Key(KeyType.RETURN, "return", 2.3f),
-            )
-        }
+    private fun bottomRow(mode: Key): List<Key> = listOf(
+        mode,
+        Key(KeyType.EMOJI, weight = 1.3f),
+        Key(KeyType.SPACE, "space", 5.1f),
+        Key(KeyType.RETURN, "return", 2.3f),
+    )
 
-    fun build(layer: Layer, showGlobe: Boolean): List<List<Key>> = when (layer) {
+    fun build(layer: Layer): List<List<Key>> = when (layer) {
         Layer.LETTERS, Layer.EMOJI -> listOf(
             chars("qwertyuiop"),
             chars("asdfghjkl"),
             listOf(Key(KeyType.SHIFT, weight = 1.5f)) + chars("zxcvbnm") + Key(KeyType.DELETE, weight = 1.5f),
-            bottomRow(Key(KeyType.MODE_NUM, "123", if (showGlobe) 1.2f else 1.3f), showGlobe),
+            bottomRow(Key(KeyType.MODE_NUM, "123", 1.3f)),
         )
         Layer.NUMBERS -> listOf(
             chars("1234567890"),
             chars("-/:;()$&@\""),
             listOf(Key(KeyType.MODE_SYM, "#+=", 1.5f)) + chars(".,?!'", 1.4f) + Key(KeyType.DELETE, weight = 1.5f),
-            bottomRow(Key(KeyType.MODE_ABC, "ABC", if (showGlobe) 1.2f else 1.3f), showGlobe),
+            bottomRow(Key(KeyType.MODE_ABC, "ABC", 1.3f)),
         )
         Layer.SYMBOLS -> listOf(
             chars("[]{}#%^*+="),
             chars("_\\|~<>€£¥•"),
             listOf(Key(KeyType.MODE_NUM, "123", 1.5f)) + chars(".,?!'", 1.4f) + Key(KeyType.DELETE, weight = 1.5f),
-            bottomRow(Key(KeyType.MODE_ABC, "ABC", if (showGlobe) 1.2f else 1.3f), showGlobe),
+            bottomRow(Key(KeyType.MODE_ABC, "ABC", 1.3f)),
         )
     }
 

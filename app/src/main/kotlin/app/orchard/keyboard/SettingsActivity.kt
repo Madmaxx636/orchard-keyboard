@@ -72,7 +72,7 @@ class SettingsActivity : Activity() {
         col.addView(toggle("Key pop-up preview", "popups", Prefs.popups(this)))
 
         col.addView(TextView(this).apply {
-            text = "Tips: hold a letter for accents, hold the space bar to move the cursor, hold the globe or emoji key for one-handed mode, double-tap shift for caps lock, and say \"omw\" for a shortcut."
+            text = "Tips: hold a letter for accents, hold the space bar to move the cursor, hold the emoji key for one-handed mode or to switch keyboards, double-tap shift for caps lock, and say \"omw\" for a shortcut."
             textSize = 13f
             setPadding(0, dp(20), 0, 0)
         })

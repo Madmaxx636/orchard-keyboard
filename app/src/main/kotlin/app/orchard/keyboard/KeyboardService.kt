@@ -53,7 +53,6 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
             (inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) == 0
 
         kv.applyPrefs()
-        kv.showGlobe = shouldOfferSwitchingToNextInputMethod()
         kv.showMic = findVoiceIme() != null
         undo = null
         kv.layer = when (cls) {
@@ -223,12 +222,6 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
     override fun onCursorMove(steps: Int) {
         val code = if (steps < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
         repeat(kotlin.math.abs(steps)) { sendDownUpKeyEvents(code) }
-    }
-
-    override fun onGlobe() {
-        if (!switchToNextInputMethod(false)) {
-            (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
-        }
     }
 
     /** Another enabled keyboard that offers voice input (e.g. Google Voice Typing), if there is one. */

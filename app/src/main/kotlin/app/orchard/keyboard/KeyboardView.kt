@@ -26,7 +26,6 @@ class KeyboardView(context: Context) : View(context) {
         fun onReturn()
         fun onShift()
         fun onSpace()
-        fun onGlobe()
         fun onGlobeLong()
         fun onSuggestion(index: Int)
         fun onCursorMove(steps: Int)
@@ -61,13 +60,6 @@ class KeyboardView(context: Context) : View(context) {
             if (field == value) return
             field = value
             invalidate()
-        }
-
-    var showGlobe = true
-        set(value) {
-            if (field == value) return
-            field = value
-            rebuild()
         }
 
     private var returnLabel = "return"
@@ -113,7 +105,7 @@ class KeyboardView(context: Context) : View(context) {
     private val radius = dp(5.5f)
     private val vacant = RectF()
 
-    private var rows: List<List<Key>> = Layouts.build(Layer.LETTERS, true)
+    private var rows: List<List<Key>> = Layouts.build(Layer.LETTERS)
 
     private fun updateMetrics() {
         val land = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -142,7 +134,7 @@ class KeyboardView(context: Context) : View(context) {
     }
 
     private fun rebuild() {
-        rows = Layouts.build(if (layer == Layer.EMOJI) Layer.LETTERS else layer, showGlobe)
+        rows = Layouts.build(if (layer == Layer.EMOJI) Layer.LETTERS else layer)
         layoutKeys()
         invalidate()
     }
@@ -278,7 +270,7 @@ class KeyboardView(context: Context) : View(context) {
                 startDeleteRepeat()
             }
             KeyType.CHAR -> if (Layouts.accents.containsKey(k.label)) handler.postDelayed(longPress, 380)
-            KeyType.SPACE, KeyType.GLOBE, KeyType.EMOJI -> handler.postDelayed(longPress, 420)
+            KeyType.SPACE, KeyType.EMOJI -> handler.postDelayed(longPress, 420)
             else -> {}
         }
         invalidate()
@@ -377,7 +369,7 @@ class KeyboardView(context: Context) : View(context) {
                 trackAnchor = lastX
                 performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
             }
-            KeyType.GLOBE, KeyType.EMOJI -> {
+            KeyType.EMOJI -> {
                 // Same idea as the iOS menu: pick the keyboard, or shrink it toward one hand.
                 accentList = listOf("Left hand", "Keyboards", "Right hand")
                 menuMode = true
@@ -409,7 +401,6 @@ class KeyboardView(context: Context) : View(context) {
             KeyType.MODE_NUM -> layer = Layer.NUMBERS
             KeyType.MODE_SYM -> layer = Layer.SYMBOLS
             KeyType.MODE_ABC -> layer = Layer.LETTERS
-            KeyType.GLOBE -> listener?.onGlobe()
             KeyType.EMOJI -> layer = Layer.EMOJI
             KeyType.SPACE -> {
                 listener?.onSpace()
@@ -695,7 +686,6 @@ class KeyboardView(context: Context) : View(context) {
             KeyType.RETURN -> drawCentered(c, returnLabel, cx, cy, sp(16f), fg)
             KeyType.SHIFT -> drawShiftIcon(c, cx, cy, fg)
             KeyType.DELETE -> drawDeleteIcon(c, cx, cy, fg, isPressed, col)
-            KeyType.GLOBE -> drawGlobeIcon(c, cx, cy, fg)
             KeyType.EMOJI -> drawSmileyIcon(c, cx, cy, fg)
         }
     }
@@ -743,16 +733,6 @@ class KeyboardView(context: Context) : View(context) {
         stroke.strokeWidth = 1.7f * u
         c.drawLine(cx - 1.5f * u, cy - 3.5f * u, cx + 6 * u, cy + 3.5f * u, stroke)
         c.drawLine(cx + 6 * u, cy - 3.5f * u, cx - 1.5f * u, cy + 3.5f * u, stroke)
-    }
-
-    private fun drawGlobeIcon(c: Canvas, cx: Float, cy: Float, color: Int) {
-        val u = dp(1f)
-        stroke.color = color
-        stroke.strokeWidth = 1.5f * u
-        c.drawCircle(cx, cy, 9 * u, stroke)
-        c.drawOval(cx - 4 * u, cy - 9 * u, cx + 4 * u, cy + 9 * u, stroke)
-        c.drawLine(cx - 9 * u, cy, cx + 9 * u, cy, stroke)
-        c.drawLine(cx, cy - 9 * u, cx, cy + 9 * u, stroke)
     }
 
     private fun drawMicIcon(c: Canvas, cx: Float, cy: Float, color: Int) {
