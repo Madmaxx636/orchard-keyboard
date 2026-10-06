@@ -52,3 +52,12 @@ words that are not in the frequency list still complete.
 It only touches words of 5+ letters that are not in the dictionary and not learned by the user, and it
 leaves capitalised mid-sentence words (names) and ALL-CAPS words alone. Backspace right after a correction undoes it and the
 word is left alone for the rest of the session.
+
+## Context ("reads what you type")
+`Spelling.contextFix` looks at the word before the one you just finished. If that pair never occurs in ordinary text
+(`bigrams.txt`), a word one keyboard-plausible slip away does occur after it, and that word is many times more common, it swaps
+it in: `This ia a teat` becomes `This is a test`. It only second-guesses words that are rare in absolute terms, ignores a
+missing or extra last letter (own/owns), accepts a substituted letter only if the keys are neighbours (teat to test, not to
+team), and never touches capitalised mid-sentence words or words you have taught the keyboard (typed twice or more).
+Run over about 16,000 words of correct English it changed 2 words (both the legitimate `i` to `I`).
+It cannot judge grammar, only the previous word, and it needs a previous word, so the first word of a sentence is left alone.
