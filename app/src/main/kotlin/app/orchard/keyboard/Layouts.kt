@@ -53,6 +53,13 @@ object Layouts {
         )
     }
 
+    /** Swipe-down alternates for the letter keys: numbers on the top row, symbols below. */
+    val flicks: Map<String, String> = mapOf(
+        "q" to "1", "w" to "2", "e" to "3", "r" to "4", "t" to "5", "y" to "6", "u" to "7", "i" to "8", "o" to "9", "p" to "0",
+        "a" to "@", "s" to "#", "d" to "$", "f" to "%", "g" to "&", "h" to "-", "j" to "+", "k" to "(", "l" to ")",
+        "z" to "*", "x" to "\"", "c" to "'", "v" to ":", "b" to ";", "n" to "!", "m" to "?",
+    )
+
     /** Long-press alternates, shown in a popup row like on iOS. */
     val accents: Map<String, List<String>> = mapOf(
         "a" to listOf("à", "á", "â", "ä", "æ", "ã", "å", "ā"),

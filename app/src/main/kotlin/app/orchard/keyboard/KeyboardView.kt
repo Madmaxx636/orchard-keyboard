@@ -30,6 +30,7 @@ class KeyboardView(context: Context) : View(context) {
         fun onGlobeLong()
         fun onSuggestion(index: Int)
         fun onCursorMove(steps: Int)
+        fun onMic()
     }
 
     var listener: Listener? = null
@@ -51,6 +52,13 @@ class KeyboardView(context: Context) : View(context) {
 
     var suggestions: List<String> = emptyList()
         set(value) {
+            field = value
+            invalidate()
+        }
+
+    var showMic = false
+        set(value) {
+            if (field == value) return
             field = value
             invalidate()
         }
@@ -191,6 +199,9 @@ class KeyboardView(context: Context) : View(context) {
     private var activeId = -1
     private var pressed: Key? = null
     private var sugDown = -1
+    private var micDown = false
+    private var flick = false
+    private var downY = 0f
     private var lastX = 0f
     private var lastY = 0f
 
@@ -253,8 +264,9 @@ class KeyboardView(context: Context) : View(context) {
     private fun touchDown(x: Float, y: Float) {
         lastX = x
         lastY = y
+        downY = y
         if (y < sugH) {
-            sugDown = slotAt(x)
+            if (showMic && x >= width - micW) micDown = true else sugDown = slotAt(x)
             return
         }
         val k = keyAt(x, y) ?: return
@@ -275,7 +287,7 @@ class KeyboardView(context: Context) : View(context) {
     private fun touchMove(x: Float, y: Float) {
         lastX = x
         lastY = y
-        if (sugDown >= 0) return
+        if (sugDown >= 0 || micDown) return
         if (trackpad) {
             val step = dp(9f)
             val steps = ((x - trackAnchor) / step).toInt()
@@ -293,6 +305,20 @@ class KeyboardView(context: Context) : View(context) {
                 invalidate()
             }
             return
+        }
+        val held = pressed
+        if (layer == Layer.LETTERS && held != null && Layouts.flicks.containsKey(held.label) && y - downY > dp(14f)) {
+            // Swiping down on a letter types its number or symbol instead.
+            if (!flick) {
+                flick = true
+                handler.removeCallbacks(longPress)
+                invalidate()
+            }
+            return
+        }
+        if (flick) {
+            flick = false
+            invalidate()
         }
         val k = keyAt(x, y)
         if (k !== pressed) {
@@ -312,13 +338,17 @@ class KeyboardView(context: Context) : View(context) {
             sugDown >= 0 -> {
                 if (fire && slotAt(lastX) == sugDown && lastY < sugH) listener?.onSuggestion(sugDown)
             }
+            micDown -> if (fire && lastY < sugH && lastX >= width - micW) listener?.onMic()
             trackpad -> {}
+            fire && flick && k != null -> listener?.onText(Layouts.flicks.getValue(k.label))
             accentKey != null -> if (fire) {
                 if (menuMode) runMenu(accentIndex) else listener?.onText(accentList[accentIndex])
             }
             fire && k != null && k.type != KeyType.DELETE -> perform(k)
         }
         sugDown = -1
+        micDown = false
+        flick = false
         pressed = null
         accentKey = null
         menuMode = false
@@ -409,7 +439,9 @@ class KeyboardView(context: Context) : View(context) {
         }
     }
 
-    private fun slotAt(x: Float) = (x / (width / 3f)).toInt().coerceIn(0, 2)
+    private val micW get() = dp(52f)
+    private fun barWidth() = if (showMic) width - micW else width.toFloat()
+    private fun slotAt(x: Float) = (x / (barWidth() / 3f)).toInt().coerceIn(0, 2)
 
     /** Nearest key to a touch, so taps that land in the gaps still resolve like they do on iOS. */
     private fun keyAt(x: Float, y: Float): Key? {
@@ -614,8 +646,9 @@ class KeyboardView(context: Context) : View(context) {
     }
 
     private fun drawSuggestions(c: Canvas, col: Colors) {
+        if (showMic) drawMicIcon(c, width - micW / 2, sugH / 2, col.text)
         if (suggestions.isEmpty()) return
-        val slot = width / 3f
+        val slot = barWidth() / 3f
         suggestions.forEachIndexed { i, s ->
             if (s.isNotEmpty()) {
                 drawCentered(c, s, slot * i + slot / 2, sugH / 2, sp(17f), col.text, bold = i == 1 && suggestions[0].startsWith("\""))
@@ -652,7 +685,11 @@ class KeyboardView(context: Context) : View(context) {
         val cx = r.centerX()
         val cy = r.centerY()
         when (k.type) {
-            KeyType.CHAR -> drawCentered(c, display(k), cx, cy, sp(24f), fg)
+            KeyType.CHAR -> {
+                drawCentered(c, display(k), cx, cy, sp(24f), fg)
+                val hint = if (layer == Layer.LETTERS) Layouts.flicks[k.label] else null
+                if (hint != null) drawCentered(c, hint, r.right - dp(7f), r.top + dp(10f), sp(10f), (fg and 0x00FFFFFF) or 0x80000000.toInt())
+            }
             KeyType.MODE_NUM, KeyType.MODE_SYM, KeyType.MODE_ABC -> drawCentered(c, k.label, cx, cy, sp(16f), fg)
             KeyType.SPACE -> drawCentered(c, "space", cx, cy, sp(16f), fg)
             KeyType.RETURN -> drawCentered(c, returnLabel, cx, cy, sp(16f), fg)
@@ -718,6 +755,16 @@ class KeyboardView(context: Context) : View(context) {
         c.drawLine(cx, cy - 9 * u, cx, cy + 9 * u, stroke)
     }
 
+    private fun drawMicIcon(c: Canvas, cx: Float, cy: Float, color: Int) {
+        val u = dp(1f)
+        stroke.color = color
+        stroke.strokeWidth = 1.6f * u
+        c.drawRoundRect(cx - 3.5f * u, cy - 9 * u, cx + 3.5f * u, cy + 2.5f * u, 3.5f * u, 3.5f * u, stroke)
+        c.drawArc(cx - 7 * u, cy - 6 * u, cx + 7 * u, cy + 6.5f * u, 0f, 180f, false, stroke)
+        c.drawLine(cx, cy + 6.5f * u, cx, cy + 10 * u, stroke)
+        c.drawLine(cx - 3 * u, cy + 10 * u, cx + 3 * u, cy + 10 * u, stroke)
+    }
+
     private fun drawSmileyIcon(c: Canvas, cx: Float, cy: Float, color: Int) {
         val u = dp(1f)
         stroke.color = color
@@ -750,7 +797,7 @@ class KeyboardView(context: Context) : View(context) {
         c.restore()
         fill.color = col.key
         c.drawPath(path, fill)
-        drawCentered(c, display(k), balloon.centerX(), balloon.centerY() - dp(1f), sp(36f), col.text)
+        drawCentered(c, if (flick) Layouts.flicks[k.label] ?: display(k) else display(k), balloon.centerX(), balloon.centerY() - dp(1f), sp(36f), col.text)
     }
 
     private fun drawAccents(c: Canvas, col: Colors) {

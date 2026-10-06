@@ -6,7 +6,9 @@ import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodInfo
 import android.view.inputmethod.InputMethodManager
+import android.view.inputmethod.InputMethodSubtype
 
 class KeyboardService : InputMethodService(), KeyboardView.Listener {
     private lateinit var kv: KeyboardView
@@ -52,6 +54,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
 
         kv.applyPrefs()
         kv.showGlobe = shouldOfferSwitchingToNextInputMethod()
+        kv.showMic = findVoiceIme() != null
         undo = null
         kv.layer = when (cls) {
             InputType.TYPE_CLASS_NUMBER, InputType.TYPE_CLASS_PHONE, InputType.TYPE_CLASS_DATETIME -> Layer.NUMBERS
@@ -224,6 +227,27 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
 
     override fun onGlobe() {
         if (!switchToNextInputMethod(false)) {
+            (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
+        }
+    }
+
+    /** Another enabled keyboard that offers voice input (e.g. Google Voice Typing), if there is one. */
+    private fun findVoiceIme(): Pair<InputMethodInfo, InputMethodSubtype?>? {
+        val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+        for (info in imm.enabledInputMethodList) {
+            if (info.packageName == packageName) continue
+            val voice = imm.getEnabledInputMethodSubtypeList(info, true).firstOrNull { it.mode == "voice" }
+            if (voice != null) return info to voice
+            if (info.id.contains("voice", ignoreCase = true)) return info to null
+        }
+        return null
+    }
+
+    override fun onMic() {
+        val (info, subtype) = findVoiceIme() ?: return
+        try {
+            if (subtype != null) switchInputMethod(info.id, subtype) else switchInputMethod(info.id)
+        } catch (e: RuntimeException) {
             (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
         }
     }
