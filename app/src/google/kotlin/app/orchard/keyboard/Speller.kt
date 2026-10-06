@@ -19,7 +19,7 @@ import android.view.textservice.TextServicesManager
 object Speller {
     var onResult: (() -> Unit)? = null
 
-    private val main = Handler(Looper.getMainLooper())
+    private val main by lazy { Handler(Looper.getMainLooper()) }
     private var session: SpellCheckerSession? = null
     private val cache = HashMap<String, String>()          // lowercase word -> best suggestion ("" = looks fine)
     private val pending = HashMap<Int, String>()            // request cookie -> lowercase word

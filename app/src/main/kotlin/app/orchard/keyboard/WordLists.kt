@@ -16,6 +16,10 @@ object WordLists {
         private set
     @Volatile private var dictionary = ByteArray(0)
     @Volatile private var ranks: Map<String, Int> = emptyMap()
+    @Volatile private var pools: Array<Pool> = emptyArray()
+
+    /** The commonest words starting with one letter, most frequent first, with each word's overall rank. */
+    class Pool(val words: Array<String>, val ranks: IntArray)
 
     val ready get() = dictionary.isNotEmpty() && frequent.isNotEmpty()
 
@@ -27,13 +31,47 @@ object WordLists {
             val list = app.assets.open("words.txt").bufferedReader().useLines { lines ->
                 lines.map { it.trim() }.filter { it.isNotEmpty() }.toList()
             }
-            val rankMap = HashMap<String, Int>(RANKED * 2)
-            list.take(RANKED).forEachIndexed { i, w -> rankMap[w] = i }
-            ranks = rankMap
-            val dict = app.assets.open("dictionary.txt").use { it.readBytes() }
-            frequent = list
-            dictionary = dict   // assigned last: with `frequent`, its being non-empty is the "ready" signal
+            setData(list, app.assets.open("dictionary.txt").use { it.readBytes() })
         }.start()
+    }
+
+    /** Installs the lists. Also used by tests. [dictionary] must be newline-terminated and byte-sorted. */
+    internal fun setData(list: List<String>, dictionary: ByteArray) {
+        val rankMap = HashMap<String, Int>(RANKED * 2)
+        val words = Array(26) { ArrayList<String>() }
+        val wordRanks = Array(26) { ArrayList<Int>() }
+        list.take(RANKED).forEachIndexed { i, w ->
+            rankMap[w] = i
+            val letter = w[0] - 'a'
+            if (letter in 0..25) {
+                words[letter].add(w)
+                wordRanks[letter].add(i)
+            }
+        }
+        ranks = rankMap
+        pools = Array(26) { Pool(words[it].toTypedArray(), wordRanks[it].toIntArray()) }
+        this.dictionary = dictionary
+        frequent = list   // assigned last: with the dictionary, its being non-empty is the "ready" signal
+    }
+
+    /** Common words starting with [letter], most frequent first. */
+    fun pool(letter: Char): Pool? = pools.getOrNull(letter - 'a')
+
+    /** Dictionary words starting with [prefix] (any word, however rare), shortest first. */
+    fun dictionaryCompletions(prefix: String, limit: Int): List<String> {
+        val d = dictionary
+        if (d.isEmpty() || prefix.isEmpty()) return emptyList()
+        var i = lowerBound(d, prefix)
+        val found = ArrayList<String>()
+        while (i < d.size && found.size < 300) {
+            var e = i
+            while (d[e] != '\n'.code.toByte()) e++
+            val line = String(d, i, e - i, Charsets.US_ASCII)
+            if (!line.startsWith(prefix)) break
+            if (line.length > prefix.length) found += line
+            i = e + 1
+        }
+        return found.sortedBy { it.length }.take(limit)
     }
 
     /** Frequency rank of [word] (0 = most common) if it is among the commonest words, else null. */
@@ -63,6 +101,22 @@ internal fun containsSorted(data: ByteArray, word: String): Boolean {
         }
     }
     return false
+}
+
+/** Start offset of the first line in [data] that is >= [prefix] (or data.size if there is none). */
+internal fun lowerBound(data: ByteArray, prefix: String): Int {
+    val key = prefix.toByteArray(Charsets.US_ASCII)
+    var lo = 0
+    var hi = data.size
+    while (lo < hi) {
+        val mid = (lo + hi) ushr 1
+        var start = mid
+        while (start > lo && data[start - 1] != '\n'.code.toByte()) start--
+        var end = start
+        while (end < data.size && data[end] != '\n'.code.toByte()) end++
+        if (compareLine(data, start, end, key) < 0) lo = end + 1 else hi = start
+    }
+    return lo
 }
 
 private fun compareLine(data: ByteArray, start: Int, end: Int, key: ByteArray): Int {

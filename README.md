@@ -42,7 +42,9 @@ off, or delete it, from the app's settings ("Learn from what I type" / "Forget l
 Common misspellings (`accomodate`, `definately`, ...) are fixed from a hand-written table in `AutoCorrect.kt` before anything else, because
 the loose word lists themselves contain some of them. Everything below handles the rest.
 
-`Spelling.kt` fixes words that are one edit away from a common word (same first letter, most frequent candidate wins).
+`Spelling.kt` fixes words that are one edit away from a common word, or two edits for words of 7+ letters (same first letter;
+fewest edits wins, a second edit costing as much as a word 16 times rarer). Completions fall back to the full dictionary, so rare
+words that are not in the frequency list still complete.
 It only touches words of 5+ letters that are not in the dictionary and not learned by the user, and it
 leaves capitalised mid-sentence words (names) and ALL-CAPS words alone. Backspace right after a correction undoes it and the
 word is left alone for the rest of the session.

@@ -1,5 +1,8 @@
 package app.orchard.keyboard
 
+import kotlin.math.abs
+import kotlin.math.ln
+
 /**
  * Fixes misspellings that are one edit away from a common word.
  *
@@ -33,24 +36,63 @@ object Spelling {
             if (ok) return if (capitalized) s.replaceFirstChar { it.uppercase() } else s
         }
 
-        // Typos rarely change the first letter, and requiring it keeps false positives down.
-        val best = edits(lower)
-            .filter { it[0] == lower[0] }
-            .mapNotNull { c -> WordLists.rank(c)?.let { c to it } }
-            .minByOrNull { it.second }
-            ?.first ?: return null
+        val best = nearest(lower) ?: return null
         return if (capitalized) best.replaceFirstChar { it.uppercase() } else best
     }
 
-    /** Every string one deletion, swap, replacement or insertion away from [w]. */
-    private fun edits(w: String): Set<String> {
-        val out = HashSet<String>()
-        for (i in w.indices) out += w.removeRange(i, i + 1)
-        for (i in 0 until w.length - 1) {
-            out += w.substring(0, i) + w[i + 1] + w[i] + w.substring(i + 2)
+    /**
+     * The best common word within two edits of [lower]: same first letter (typos rarely change it), then
+     * fewest edits, then most frequent. A second edit costs as much as a word 16 times rarer, so a one-edit
+     * fix wins unless a two-edit one is far more common. Two edits are only allowed for longer words.
+     */
+    private fun nearest(lower: String): String? {
+        val pool = WordLists.pool(lower[0]) ?: return null
+        val maxEdits = if (lower.length >= 7) 2 else 1
+        var best: String? = null
+        var bestCost = Double.MAX_VALUE
+        for (i in pool.words.indices) {
+            val c = pool.words[i]
+            if (abs(c.length - lower.length) > maxEdits) continue
+            val d = editDistance(lower, c, maxEdits)
+            if (d == 0 || d > maxEdits) continue
+            val cost = d * EDIT_COST + ln(pool.ranks[i] + 2.0) / LN2
+            if (cost < bestCost) {
+                bestCost = cost
+                best = c
+            }
         }
-        for (i in w.indices) for (c in 'a'..'z') if (c != w[i]) out += w.substring(0, i) + c + w.substring(i + 1)
-        for (i in 0..w.length) for (c in 'a'..'z') out += w.substring(0, i) + c + w.substring(i)
-        return out
+        return best
     }
+
+    private const val EDIT_COST = 4.0
+    private val LN2 = ln(2.0)
+}
+
+/**
+ * Edit distance counting insert, delete, replace and swap-of-neighbours as one edit each.
+ * Returns [max] + 1 as soon as it is certain the distance exceeds [max].
+ */
+internal fun editDistance(a: String, b: String, max: Int): Int {
+    if (abs(a.length - b.length) > max) return max + 1
+    val prev2 = IntArray(b.length + 1)
+    var prev = IntArray(b.length + 1) { it }
+    var cur = IntArray(b.length + 1)
+    var older = prev2
+    for (i in 1..a.length) {
+        cur[0] = i
+        var rowMin = cur[0]
+        for (j in 1..b.length) {
+            val cost = if (a[i - 1] == b[j - 1]) 0 else 1
+            var v = minOf(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost)
+            if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) v = minOf(v, older[j - 2] + 1)
+            cur[j] = v
+            if (v < rowMin) rowMin = v
+        }
+        if (rowMin > max) return max + 1
+        val t = older
+        older = prev
+        prev = cur
+        cur = t
+    }
+    return prev[b.length]
 }

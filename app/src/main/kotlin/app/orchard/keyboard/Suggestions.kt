@@ -22,6 +22,12 @@ object Suggestions {
             .distinctBy { it.lowercase() }
             .take(2)
             .map { matchCase(word, it) }
+        // Rarer words that are not in the frequency list still complete, straight from the full dictionary.
+        if (matches.size < 2) {
+            val more = WordLists.dictionaryCompletions(lower, 2)
+                .map { matchCase(word, it) }
+            matches = (matches + more).distinctBy { it.lowercase() }.take(2)
+        }
         // Nothing starts with what was typed, so offer the spelling fix in the middle slot instead.
         if (matches.isEmpty()) matches = listOfNotNull(Spelling.correct(word, allowCapital = true))
         val out = mutableListOf(Suggestion("\"$word\"", word))
