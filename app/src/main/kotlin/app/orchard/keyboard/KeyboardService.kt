@@ -1,0 +1,260 @@
+package app.orchard.keyboard
+
+import android.inputmethodservice.InputMethodService
+import android.os.SystemClock
+import android.text.InputType
+import android.view.KeyEvent
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+
+class KeyboardService : InputMethodService(), KeyboardView.Listener {
+    private lateinit var kv: KeyboardView
+
+    private var shift = Shift.OFF
+    private var lastShiftTap = 0L
+    private var lastSpaceTime = 0L
+
+    private var inputType = 0
+    private var textMode = true          // false for URL/email/password style fields
+    private var suggestionsOn = true
+    private var currentWord = ""
+    private var suggestions: List<Suggestion> = emptyList()
+
+    /** (what the user typed, what we replaced it with) while backspace can still undo an auto-correction. */
+    private var undo: Pair<String, String>? = null
+
+    override fun onCreateInputView(): View {
+        kv = KeyboardView(this)
+        kv.listener = this
+        return kv
+    }
+
+    override fun onEvaluateFullscreenMode() = false
+
+    override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
+        super.onStartInputView(info, restarting)
+        inputType = info.inputType
+        val cls = inputType and InputType.TYPE_MASK_CLASS
+        val variation = inputType and InputType.TYPE_MASK_VARIATION
+
+        textMode = cls == InputType.TYPE_CLASS_TEXT && variation !in setOf(
+            InputType.TYPE_TEXT_VARIATION_PASSWORD,
+            InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
+            InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD,
+            InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+            InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS,
+            InputType.TYPE_TEXT_VARIATION_URI,
+        )
+        suggestionsOn = textMode &&
+            Prefs.suggestions(this) &&
+            (inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) == 0
+
+        kv.applyPrefs()
+        kv.showGlobe = shouldOfferSwitchingToNextInputMethod()
+        undo = null
+        kv.layer = when (cls) {
+            InputType.TYPE_CLASS_NUMBER, InputType.TYPE_CLASS_PHONE, InputType.TYPE_CLASS_DATETIME -> Layer.NUMBERS
+            else -> Layer.LETTERS
+        }
+
+        val action = info.imeOptions and EditorInfo.IME_MASK_ACTION
+        val label = info.actionLabel?.toString() ?: when {
+            returnActsAsEnter(info) -> "return"
+            action == EditorInfo.IME_ACTION_GO -> "go"
+            action == EditorInfo.IME_ACTION_SEARCH -> "search"
+            action == EditorInfo.IME_ACTION_SEND -> "send"
+            action == EditorInfo.IME_ACTION_NEXT -> "next"
+            action == EditorInfo.IME_ACTION_DONE -> "done"
+            action == EditorInfo.IME_ACTION_PREVIOUS -> "prev"
+            else -> "return"
+        }
+        val blue = !returnActsAsEnter(info) && action in setOf(
+            EditorInfo.IME_ACTION_GO, EditorInfo.IME_ACTION_SEARCH, EditorInfo.IME_ACTION_SEND,
+        )
+        kv.setReturnKey(label, blue)
+
+        shift = Shift.OFF
+        refreshShift()
+        refreshSuggestions()
+    }
+
+    private fun returnActsAsEnter(info: EditorInfo): Boolean {
+        val action = info.imeOptions and EditorInfo.IME_MASK_ACTION
+        return (info.imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0 ||
+            action == EditorInfo.IME_ACTION_NONE ||
+            action == EditorInfo.IME_ACTION_UNSPECIFIED
+    }
+
+    override fun onUpdateSelection(
+        oldSelStart: Int, oldSelEnd: Int, newSelStart: Int, newSelEnd: Int,
+        candidatesStart: Int, candidatesEnd: Int,
+    ) {
+        super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        refreshShift()
+        refreshSuggestions()
+    }
+
+    // --- shift / auto-capitalisation -------------------------------------------------------
+
+    private fun refreshShift() {
+        if (!::kv.isInitialized) return
+        if (shift != Shift.CAPS) {
+            val caps = if (Prefs.autoCap(this)) currentInputConnection?.getCursorCapsMode(inputType) ?: 0 else 0
+            shift = if (caps != 0) Shift.ON else Shift.OFF
+        }
+        kv.shift = shift
+    }
+
+    override fun onShift() {
+        val now = SystemClock.uptimeMillis()
+        shift = when {
+            shift == Shift.ON && now - lastShiftTap < 350 -> Shift.CAPS
+            shift == Shift.OFF -> Shift.ON
+            else -> Shift.OFF
+        }
+        lastShiftTap = now
+        kv.shift = shift
+    }
+
+    // --- typing ----------------------------------------------------------------------------
+
+    override fun onText(text: String) {
+        val ic = currentInputConnection ?: return
+        var out = text
+        if (textMode && text.length == 1) {
+            if (text[0] in ".,!?;:") tryAutoCorrect()
+            if (Prefs.smartPunct(this)) out = smartPunctuation(ic, text)
+        }
+        undo = null
+        ic.commitText(out, 1)
+        if (shift == Shift.ON) shift = Shift.OFF
+        refreshShift()
+        refreshSuggestions()
+    }
+
+    /** Curly quotes and em-dashes, chosen from what comes before the cursor. */
+    private fun smartPunctuation(ic: android.view.inputmethod.InputConnection, text: String): String {
+        val prev = ic.getTextBeforeCursor(1, 0)?.firstOrNull()
+        val opening = prev == null || prev.isWhitespace() || prev in "([{\u2014\u2013-\u201C\u2018"
+        return when (text) {
+            "\"" -> if (opening) "\u201C" else "\u201D"
+            "'" -> if (opening) "\u2018" else "\u2019"
+            "-" -> if (prev == '-') { ic.deleteSurroundingText(1, 0); "\u2014" } else text
+            else -> text
+        }
+    }
+
+    /** Replaces the word before the cursor if it is a known typo or shortcut. Returns what changed, or null. */
+    private fun tryAutoCorrect(): Pair<String, String>? {
+        if (!textMode || !Prefs.autoCorrect(this)) return null
+        val ic = currentInputConnection ?: return null
+        val before = ic.getTextBeforeCursor(40, 0)?.toString().orEmpty()
+        val word = before.takeLastWhile { it.isLetter() || it == '\'' || it == '\u2019' }
+        if (word.isEmpty()) return null
+        var fixed = AutoCorrect.fix(word) ?: return null
+        if (Prefs.smartPunct(this)) fixed = fixed.replace('\'', '\u2019')
+        ic.deleteSurroundingText(word.length, 0)
+        ic.commitText(fixed, 1)
+        return word to fixed
+    }
+
+    override fun onDelete() {
+        val ic = currentInputConnection
+        val u = undo
+        undo = null
+        // Backspace right after an auto-correction puts back exactly what was typed.
+        if (ic != null && u != null && ic.getTextBeforeCursor(u.second.length + 1, 0)?.toString() == u.second + " ") {
+            ic.deleteSurroundingText(u.second.length + 1, 0)
+            ic.commitText(u.first, 1)
+            return
+        }
+        sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+    }
+
+    override fun onDeleteWord() {
+        val ic = currentInputConnection ?: return
+        if (!ic.getSelectedText(0).isNullOrEmpty()) {
+            sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+            return
+        }
+        val before = ic.getTextBeforeCursor(60, 0)?.toString().orEmpty()
+        if (before.isEmpty()) return
+        val trimmed = before.trimEnd()
+        val n = (before.length - trimmed.length) + trimmed.takeLastWhile { !it.isWhitespace() }.length
+        ic.deleteSurroundingText(n.coerceAtLeast(1), 0)
+    }
+
+    override fun onSpace() {
+        val ic = currentInputConnection ?: return
+        val now = SystemClock.uptimeMillis()
+        val corrected = tryAutoCorrect()
+        val before = ic.getTextBeforeCursor(2, 0)
+        val doublePeriod = textMode && Prefs.doubleSpacePeriod(this) &&
+            now - lastSpaceTime < 500 && before?.length == 2 &&
+            before[1] == ' ' && before[0].isLetterOrDigit()
+        if (doublePeriod) {
+            ic.deleteSurroundingText(1, 0)
+            ic.commitText(". ", 1)
+        } else {
+            ic.commitText(" ", 1)
+        }
+        lastSpaceTime = now
+        undo = corrected
+        refreshShift()
+        refreshSuggestions()
+    }
+
+    override fun onReturn() {
+        val info = currentInputEditorInfo
+        val ic = currentInputConnection ?: return
+        tryAutoCorrect()
+        undo = null
+        if (info == null || returnActsAsEnter(info)) {
+            sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
+        } else {
+            ic.performEditorAction(info.imeOptions and EditorInfo.IME_MASK_ACTION)
+        }
+    }
+
+    override fun onCursorMove(steps: Int) {
+        val code = if (steps < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+        repeat(kotlin.math.abs(steps)) { sendDownUpKeyEvents(code) }
+    }
+
+    override fun onGlobe() {
+        if (!switchToNextInputMethod(false)) {
+            (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
+        }
+    }
+
+    override fun onGlobeLong() {
+        (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
+    }
+
+    // --- suggestions -----------------------------------------------------------------------
+
+    private fun refreshSuggestions() {
+        if (!::kv.isInitialized) return
+        if (!suggestionsOn) {
+            currentWord = ""
+            suggestions = emptyList()
+        } else {
+            val before = currentInputConnection?.getTextBeforeCursor(40, 0)?.toString().orEmpty()
+            currentWord = before.takeLastWhile { it.isLetter() || it == '\'' || it == '\u2019' }
+            suggestions = Suggestions.forWord(currentWord)
+        }
+        kv.suggestions = suggestions.map { it.label }
+    }
+
+    override fun onSuggestion(index: Int) {
+        val s = suggestions.getOrNull(index) ?: return
+        if (s.text.isEmpty()) return
+        val ic = currentInputConnection ?: return
+        if (currentWord.isNotEmpty()) ic.deleteSurroundingText(currentWord.length, 0)
+        ic.commitText(s.text + " ", 1)
+        lastSpaceTime = 0
+        refreshShift()
+        refreshSuggestions()
+    }
+}

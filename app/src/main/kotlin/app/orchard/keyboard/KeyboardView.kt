@@ -1,0 +1,776 @@
+package app.orchard.keyboard
+
+import android.content.Context
+import android.content.res.Configuration
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
+import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
+import android.view.View
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.max
+
+/** Draws and handles touches for the whole keyboard: suggestion bar, keys, key pop-ups, emoji panel. */
+class KeyboardView(context: Context) : View(context) {
+
+    interface Listener {
+        fun onText(text: String)
+        fun onDelete()
+        fun onDeleteWord()
+        fun onReturn()
+        fun onShift()
+        fun onSpace()
+        fun onGlobe()
+        fun onGlobeLong()
+        fun onSuggestion(index: Int)
+        fun onCursorMove(steps: Int)
+    }
+
+    var listener: Listener? = null
+
+    var layer = Layer.LETTERS
+        set(value) {
+            if (field == value) return
+            field = value
+            if (value == Layer.EMOJI) buildEmoji()
+            rebuild()
+        }
+
+    var shift = Shift.OFF
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+        }
+
+    var suggestions: List<String> = emptyList()
+        set(value) {
+            field = value
+            invalidate()
+        }
+
+    var showGlobe = true
+        set(value) {
+            if (field == value) return
+            field = value
+            rebuild()
+        }
+
+    private var returnLabel = "return"
+    private var returnBlue = false
+
+    fun setReturnKey(label: String, blue: Boolean) {
+        returnLabel = label
+        returnBlue = blue
+        invalidate()
+    }
+
+    // --- preferences that affect layout / look ---------------------------------------------
+
+    private var oneHanded = 0
+    private var sizeScale = 1f
+    private var themePref = 0
+    private var accent = 0xFF007AFF.toInt()
+
+    private val accents = intArrayOf(0xFF007AFF.toInt(), 0xFF34C759.toInt(), 0xFFFF9500.toInt(), 0xFFFF2D55.toInt(), 0xFFAF52DE.toInt())
+
+    fun applyPrefs() {
+        oneHanded = Prefs.oneHanded(context)
+        sizeScale = when (Prefs.size(context)) { 0 -> 0.88f; 2 -> 1.12f; else -> 1f }
+        themePref = Prefs.theme(context)
+        accent = accents[Prefs.accent(context).coerceIn(0, accents.size - 1)]
+        requestLayout()
+        rebuild()
+    }
+
+    // --- geometry --------------------------------------------------------------------------
+
+    private val density = resources.displayMetrics.density
+    private fun dp(v: Float) = v * density
+    private fun sp(v: Float) = v * resources.displayMetrics.scaledDensity
+
+    private val padSide = dp(3f)
+    private val gapH = dp(6f)
+    private val padTop = dp(10f)
+    private val padBottom = dp(6f)
+    private var keyH = dp(46f)
+    private var gapV = dp(11f)
+    private var sugH = dp(44f)
+    private val radius = dp(5.5f)
+    private val vacant = RectF()
+
+    private var rows: List<List<Key>> = Layouts.build(Layer.LETTERS, true)
+
+    private fun updateMetrics() {
+        val land = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        keyH = dp(if (land) 34f else 46f) * sizeScale
+        gapV = dp(if (land) 7f else 11f)
+        sugH = dp(if (land) 36f else 44f)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        applyPrefs()
+    }
+
+    override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+        updateMetrics()
+        val h = sugH + padTop + 4 * keyH + 3 * gapV + padBottom
+        setMeasuredDimension(MeasureSpec.getSize(widthSpec), h.toInt())
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        layoutKeys()
+    }
+
+    private fun rebuild() {
+        rows = Layouts.build(if (layer == Layer.EMOJI) Layer.LETTERS else layer, showGlobe)
+        layoutKeys()
+        invalidate()
+    }
+
+    private fun layoutKeys() {
+        if (width == 0) return
+        val full = width.toFloat()
+        val w = if (oneHanded != 0) full * 0.82f else full
+        val xOff = if (oneHanded == 2) full - w else 0f
+        vacant.setEmpty()
+        if (oneHanded == 1) vacant.set(w, sugH, full, height.toFloat())
+        if (oneHanded == 2) vacant.set(0f, sugH, xOff, height.toFloat())
+
+        val usable = w - 2 * padSide
+        val unit = (usable - 9 * gapH) / 10f
+        rows.forEachIndexed { ri, row ->
+            val widths = row.map { it.weight * unit + (it.weight - 1) * gapH }
+            val total = widths.sum() + gapH * (row.size - 1)
+            var x = xOff + padSide + (usable - total) / 2
+            val top = sugH + padTop + ri * (keyH + gapV)
+            row.forEachIndexed { i, k ->
+                k.rect.set(x, top, x + widths[i], top + keyH)
+                x += widths[i] + gapH
+            }
+        }
+    }
+
+    // --- theme -----------------------------------------------------------------------------
+
+    private class Colors(
+        val bg: Int, val key: Int, val special: Int, val shadow: Int, val text: Int, val divider: Int,
+    )
+
+    private val light = Colors(0xFFD1D4D9.toInt(), 0xFFFFFFFF.toInt(), 0xFFADB3BC.toInt(), 0xFF888B90.toInt(), 0xFF000000.toInt(), 0x33000000)
+    private val dark = Colors(0xFF2A2A2C.toInt(), 0xFF6A6A6C.toInt(), 0xFF444446.toInt(), 0xFF141415.toInt(), 0xFFFFFFFF.toInt(), 0x44FFFFFF)
+
+    private fun colors(): Colors = when (themePref) {
+        1 -> light
+        2 -> dark
+        else -> if ((resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES) dark else light
+    }
+
+    private fun darker(c: Int): Int {
+        val f = 0.78f
+        return (c and 0xFF000000.toInt()) or
+            ((((c shr 16) and 0xFF) * f).toInt() shl 16) or
+            ((((c shr 8) and 0xFF) * f).toInt() shl 8) or
+            ((c and 0xFF) * f).toInt()
+    }
+
+    // --- touch state -----------------------------------------------------------------------
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var activeId = -1
+    private var pressed: Key? = null
+    private var sugDown = -1
+    private var lastX = 0f
+    private var lastY = 0f
+
+    private var accentKey: Key? = null
+    private var accentList: List<String> = emptyList()
+    private var accentIndex = 0
+    private var menuMode = false
+    private val accentRect = RectF()
+
+    private var trackpad = false
+    private var trackAnchor = 0f
+
+    private var deleteCount = 0
+    private val longPress = Runnable { onLongPress() }
+    private val repeatDelete = object : Runnable {
+        override fun run() {
+            deleteCount++
+            // After about a second of holding, iOS switches from characters to whole words.
+            if (deleteCount > 14) listener?.onDeleteWord() else listener?.onDelete()
+            handler.postDelayed(this, if (deleteCount > 14) 120 else 55)
+        }
+    }
+
+    private fun startDeleteRepeat() {
+        deleteCount = 0
+        handler.postDelayed(repeatDelete, 420)
+    }
+
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (layer == Layer.EMOJI) return emojiTouch(e)
+        if (e.actionMasked == MotionEvent.ACTION_DOWN && !vacant.isEmpty && vacant.contains(e.x, e.y)) {
+            // The chevron beside a one-handed keyboard expands it back to full width.
+            Prefs.set(context, "one_handed", 0)
+            applyPrefs()
+            return true
+        }
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                // Fast typists overlap taps: finish the held key as soon as the next finger lands.
+                if (activeId != -1) finishTouch(fire = true)
+                val i = e.actionIndex
+                activeId = e.getPointerId(i)
+                touchDown(e.getX(i), e.getY(i))
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val i = e.findPointerIndex(activeId)
+                if (i >= 0) touchMove(e.getX(i), e.getY(i))
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
+                if (e.getPointerId(e.actionIndex) == activeId) {
+                    touchMove(e.getX(e.actionIndex), e.getY(e.actionIndex))
+                    finishTouch(fire = true)
+                }
+            }
+            MotionEvent.ACTION_CANCEL -> finishTouch(fire = false)
+        }
+        return true
+    }
+
+    private fun touchDown(x: Float, y: Float) {
+        lastX = x
+        lastY = y
+        if (y < sugH) {
+            sugDown = slotAt(x)
+            return
+        }
+        val k = keyAt(x, y) ?: return
+        pressed = k
+        feedback(k)
+        when (k.type) {
+            KeyType.DELETE -> {
+                listener?.onDelete()
+                startDeleteRepeat()
+            }
+            KeyType.CHAR -> if (Layouts.accents.containsKey(k.label)) handler.postDelayed(longPress, 380)
+            KeyType.SPACE, KeyType.GLOBE, KeyType.EMOJI -> handler.postDelayed(longPress, 420)
+            else -> {}
+        }
+        invalidate()
+    }
+
+    private fun touchMove(x: Float, y: Float) {
+        lastX = x
+        lastY = y
+        if (sugDown >= 0) return
+        if (trackpad) {
+            val step = dp(9f)
+            val steps = ((x - trackAnchor) / step).toInt()
+            if (steps != 0) {
+                listener?.onCursorMove(steps)
+                trackAnchor += steps * step
+            }
+            return
+        }
+        if (accentKey != null) {
+            val cell = accentRect.width() / accentList.size
+            val idx = ((x - accentRect.left) / cell).toInt().coerceIn(0, accentList.size - 1)
+            if (idx != accentIndex) {
+                accentIndex = idx
+                invalidate()
+            }
+            return
+        }
+        val k = keyAt(x, y)
+        if (k !== pressed) {
+            handler.removeCallbacks(longPress)
+            if (pressed?.type == KeyType.DELETE) handler.removeCallbacks(repeatDelete)
+            pressed = k
+            if (k != null && k.type == KeyType.CHAR) feedback(k)
+            invalidate()
+        }
+    }
+
+    private fun finishTouch(fire: Boolean) {
+        handler.removeCallbacks(longPress)
+        handler.removeCallbacks(repeatDelete)
+        val k = pressed
+        when {
+            sugDown >= 0 -> {
+                if (fire && slotAt(lastX) == sugDown && lastY < sugH) listener?.onSuggestion(sugDown)
+            }
+            trackpad -> {}
+            accentKey != null -> if (fire) {
+                if (menuMode) runMenu(accentIndex) else listener?.onText(accentList[accentIndex])
+            }
+            fire && k != null && k.type != KeyType.DELETE -> perform(k)
+        }
+        sugDown = -1
+        pressed = null
+        accentKey = null
+        menuMode = false
+        trackpad = false
+        activeId = -1
+        invalidate()
+    }
+
+    private fun onLongPress() {
+        val k = pressed ?: return
+        when (k.type) {
+            KeyType.CHAR -> {
+                val list = Layouts.accents[k.label] ?: return
+                accentList = list.map { if (shift != Shift.OFF && layer == Layer.LETTERS) it.uppercase() else it }
+                accentKey = k
+                val cell = max(k.rect.width(), dp(38f))
+                val total = cell * accentList.size
+                val left = (k.rect.centerX() - cell / 2).coerceIn(dp(2f), width - total - dp(2f))
+                val h = k.rect.height() * 1.15f
+                accentRect.set(left, k.rect.top - h - dp(6f), left + total, k.rect.top - dp(6f))
+                accentIndex = ((k.rect.centerX() - left) / cell).toInt().coerceIn(0, accentList.size - 1)
+                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            }
+            KeyType.SPACE -> {
+                trackpad = true
+                trackAnchor = lastX
+                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            }
+            KeyType.GLOBE, KeyType.EMOJI -> {
+                // Same idea as the iOS menu: pick the keyboard, or shrink it toward one hand.
+                accentList = listOf("Left hand", "Keyboards", "Right hand")
+                menuMode = true
+                accentKey = k
+                val cell = dp(92f)
+                val total = cell * accentList.size
+                val left = k.rect.left.coerceIn(dp(2f), width - total - dp(2f))
+                accentRect.set(left, k.rect.top - k.rect.height() - dp(6f), left + total, k.rect.top - dp(6f))
+                accentIndex = 1
+                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            }
+            else -> {}
+        }
+        invalidate()
+    }
+
+    private fun runMenu(index: Int) {
+        when (index) {
+            0 -> { Prefs.set(context, "one_handed", 1); applyPrefs() }
+            1 -> listener?.onGlobeLong()
+            2 -> { Prefs.set(context, "one_handed", 2); applyPrefs() }
+        }
+    }
+
+    private fun perform(k: Key) {
+        when (k.type) {
+            KeyType.CHAR -> listener?.onText(display(k))
+            KeyType.SHIFT -> listener?.onShift()
+            KeyType.MODE_NUM -> layer = Layer.NUMBERS
+            KeyType.MODE_SYM -> layer = Layer.SYMBOLS
+            KeyType.MODE_ABC -> layer = Layer.LETTERS
+            KeyType.GLOBE -> listener?.onGlobe()
+            KeyType.EMOJI -> layer = Layer.EMOJI
+            KeyType.SPACE -> {
+                listener?.onSpace()
+                if (layer != Layer.LETTERS) layer = Layer.LETTERS
+            }
+            KeyType.RETURN -> listener?.onReturn()
+            KeyType.DELETE -> {}
+        }
+    }
+
+    private fun feedback(k: Key?) {
+        val c = context
+        if (Prefs.haptic(c)) {
+            @Suppress("DEPRECATION")
+            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING)
+        }
+        if (Prefs.sound(c)) {
+            val am = c.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            am.playSoundEffect(
+                when (k?.type) {
+                    KeyType.SPACE -> AudioManager.FX_KEYPRESS_SPACEBAR
+                    KeyType.DELETE -> AudioManager.FX_KEYPRESS_DELETE
+                    KeyType.RETURN -> AudioManager.FX_KEYPRESS_RETURN
+                    else -> AudioManager.FX_KEYPRESS_STANDARD
+                },
+            )
+        }
+    }
+
+    private fun slotAt(x: Float) = (x / (width / 3f)).toInt().coerceIn(0, 2)
+
+    /** Nearest key to a touch, so taps that land in the gaps still resolve like they do on iOS. */
+    private fun keyAt(x: Float, y: Float): Key? {
+        val top = sugH + padTop
+        val ri = floor((y - top + gapV / 2) / (keyH + gapV)).toInt().coerceIn(0, rows.size - 1)
+        var best: Key? = null
+        var bestDist = Float.MAX_VALUE
+        for (k in rows[ri]) {
+            val d = when {
+                x < k.rect.left -> k.rect.left - x
+                x > k.rect.right -> x - k.rect.right
+                else -> 0f
+            }
+            if (d < bestDist) {
+                bestDist = d
+                best = k
+            }
+        }
+        return best
+    }
+
+    private fun display(k: Key): String =
+        if (k.type == KeyType.CHAR && layer == Layer.LETTERS && shift != Shift.OFF) k.label.uppercase() else k.label
+
+    // --- emoji panel -----------------------------------------------------------------------
+
+    private var emojiItems: List<String?> = emptyList()
+    private var catStartCol = IntArray(Emojis.tabIcons.size + 1)
+    private var emojiScroll = 0f
+    private var eDownX = 0f
+    private var eDownY = 0f
+    private var eStartScroll = 0f
+    private var eDragged = false
+    private var eDelDown = false
+
+    private val barH get() = keyH + dp(10f)
+    private val gridH get() = height - barH - padBottom
+    private val cellH get() = gridH / 4f
+    private val cellW get() = width / 7f
+    private val tabSlot get() = width / (Emojis.tabIcons.size + 2).toFloat()
+
+    private fun buildEmoji() {
+        val lists = listOf(Prefs.recents(context)) + Emojis.categories
+        val items = mutableListOf<String?>()
+        catStartCol = IntArray(lists.size + 1)
+        lists.forEachIndexed { i, l ->
+            catStartCol[i] = items.size / 4
+            items += l
+            while (items.size % 4 != 0) items += null
+        }
+        catStartCol[lists.size] = items.size / 4
+        emojiItems = items
+        emojiScroll = (catStartCol[1] * cellW).coerceAtMost(maxScroll())
+        if (Prefs.recents(context).isEmpty()) emojiScroll = 0f
+    }
+
+    private fun maxScroll() = max(0f, (emojiItems.size / 4) * cellW - width)
+
+    private fun emojiTouch(e: MotionEvent): Boolean {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                eDownX = e.x
+                eDownY = e.y
+                eStartScroll = emojiScroll
+                eDragged = false
+                if (e.y >= height - barH && (e.x / tabSlot).toInt() == Emojis.tabIcons.size + 1) {
+                    eDelDown = true
+                    feedback(Key(KeyType.DELETE))
+                    listener?.onDelete()
+                    startDeleteRepeat()
+                    invalidate()
+                }
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (eDelDown) return true
+                val dx = e.x - eDownX
+                if (abs(dx) > dp(8f)) eDragged = true
+                if (eDragged && eDownY < height - barH) {
+                    emojiScroll = (eStartScroll - dx).coerceIn(0f, maxScroll())
+                    invalidate()
+                }
+            }
+            MotionEvent.ACTION_UP -> {
+                handler.removeCallbacks(repeatDelete)
+                if (eDelDown) {
+                    eDelDown = false
+                    invalidate()
+                } else if (!eDragged) {
+                    emojiTap(e.x, e.y)
+                }
+            }
+            MotionEvent.ACTION_CANCEL -> {
+                handler.removeCallbacks(repeatDelete)
+                eDelDown = false
+            }
+        }
+        return true
+    }
+
+    private fun emojiTap(x: Float, y: Float) {
+        if (y >= height - barH) {
+            val slot = (x / tabSlot).toInt()
+            when {
+                slot == 0 -> layer = Layer.LETTERS
+                slot in 1..Emojis.tabIcons.size -> {
+                    emojiScroll = (catStartCol[slot - 1] * cellW).coerceAtMost(maxScroll())
+                    invalidate()
+                }
+            }
+            return
+        }
+        val col = ((x + emojiScroll) / cellW).toInt()
+        val row = (y / cellH).toInt().coerceIn(0, 3)
+        val emoji = emojiItems.getOrNull(col * 4 + row) ?: return
+        feedback(null)
+        listener?.onText(emoji)
+        Prefs.addRecent(context, emoji)
+    }
+
+    private fun drawEmoji(c: Canvas, col: Colors) {
+        val barTop = height - barH
+        c.save()
+        c.clipRect(0f, 0f, width.toFloat(), barTop)
+        val first = (emojiScroll / cellW).toInt()
+        val last = ((emojiScroll + width) / cellW).toInt() + 1
+        for (ci in first..last) for (r in 0 until 4) {
+            val s = emojiItems.getOrNull(ci * 4 + r) ?: continue
+            drawCentered(c, s, ci * cellW - emojiScroll + cellW / 2, r * cellH + cellH / 2, sp(30f), col.text)
+        }
+        c.restore()
+
+        fill.color = col.divider
+        c.drawRect(0f, barTop, width.toFloat(), barTop + 1f, fill)
+
+        var active = 1
+        for (i in 0 until Emojis.tabIcons.size) {
+            val nonEmpty = catStartCol[i + 1] > catStartCol[i]
+            if (nonEmpty && catStartCol[i] * cellW <= emojiScroll + cellW / 2) active = i + 1
+        }
+        val cy = barTop + (height - barTop - padBottom) / 2
+        drawCentered(c, "ABC", tabSlot / 2, cy, sp(16f), col.text)
+        Emojis.tabIcons.forEachIndexed { i, icon ->
+            val cx = tabSlot * (i + 1) + tabSlot / 2
+            if (i + 1 == active) {
+                fill.color = col.divider
+                c.drawRoundRect(cx - tabSlot * 0.42f, cy - dp(17f), cx + tabSlot * 0.42f, cy + dp(17f), dp(9f), dp(9f), fill)
+            }
+            drawCentered(c, icon, cx, cy, sp(20f), col.text)
+        }
+        drawDeleteIcon(c, tabSlot * (Emojis.tabIcons.size + 1) + tabSlot / 2, cy, col.text, eDelDown, col)
+    }
+
+    // --- drawing ---------------------------------------------------------------------------
+
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+    }
+    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
+
+    private fun drawCentered(c: Canvas, text: String, cx: Float, cy: Float, size: Float, color: Int, bold: Boolean = false) {
+        textPaint.textSize = size
+        textPaint.color = color
+        textPaint.isFakeBoldText = bold
+        val y = cy - (textPaint.ascent() + textPaint.descent()) / 2
+        c.drawText(text, cx, y, textPaint)
+    }
+
+    override fun onDraw(c: Canvas) {
+        val col = colors()
+        c.drawColor(col.bg)
+        if (layer == Layer.EMOJI) {
+            drawEmoji(c, col)
+            return
+        }
+        drawSuggestions(c, col)
+        drawVacant(c, col)
+        for (row in rows) for (k in row) drawKey(c, k, col)
+        val k = pressed
+        if (k != null && accentKey == null && !trackpad && k.type == KeyType.CHAR && Prefs.popups(context)) {
+            drawPreview(c, k, col)
+        }
+        if (accentKey != null) drawAccents(c, col)
+    }
+
+    private fun drawVacant(c: Canvas, col: Colors) {
+        if (vacant.isEmpty) return
+        val cx = vacant.centerX()
+        val cy = vacant.centerY()
+        val u = dp(1f)
+        val dir = if (oneHanded == 1) 1f else -1f   // points toward the side the keyboard will grow into
+        stroke.color = col.text
+        stroke.strokeWidth = 2.2f * u
+        val p = Path().apply {
+            moveTo(cx - dir * 4 * u, cy - 9 * u)
+            lineTo(cx + dir * 4 * u, cy)
+            lineTo(cx - dir * 4 * u, cy + 9 * u)
+        }
+        c.drawPath(p, stroke)
+    }
+
+    private fun drawSuggestions(c: Canvas, col: Colors) {
+        if (suggestions.isEmpty()) return
+        val slot = width / 3f
+        suggestions.forEachIndexed { i, s ->
+            if (s.isNotEmpty()) {
+                drawCentered(c, s, slot * i + slot / 2, sugH / 2, sp(17f), col.text, bold = i == 1 && suggestions[0].startsWith("\""))
+            }
+            if (i > 0) {
+                fill.color = col.divider
+                c.drawRect(slot * i - 0.5f, sugH * 0.2f, slot * i + 0.5f, sugH * 0.8f, fill)
+            }
+        }
+    }
+
+    private fun drawKey(c: Canvas, k: Key, col: Colors) {
+        val r = k.rect
+        val isPressed = k === pressed && accentKey == null && !trackpad
+        if (isPressed && k.type == KeyType.CHAR && Prefs.popups(context)) return  // pop-up draws it
+
+        val shiftLit = k.type == KeyType.SHIFT && shift != Shift.OFF
+        val isReturnBlue = k.type == KeyType.RETURN && returnBlue
+        var bg = when {
+            trackpad -> col.special
+            isReturnBlue -> if (isPressed) darker(accent) else accent
+            k.special || k.type == KeyType.RETURN -> if (shiftLit) col.key else col.special
+            else -> col.key
+        }
+        if (isPressed && !isReturnBlue) bg = if (bg == col.key) col.special else col.key
+        val fg = if (isReturnBlue) 0xFFFFFFFF.toInt() else col.text
+
+        fill.color = col.shadow
+        c.drawRoundRect(r.left, r.top + dp(1f), r.right, r.bottom + dp(1f), radius, radius, fill)
+        fill.color = bg
+        c.drawRoundRect(r, radius, radius, fill)
+
+        if (trackpad) return
+        val cx = r.centerX()
+        val cy = r.centerY()
+        when (k.type) {
+            KeyType.CHAR -> drawCentered(c, display(k), cx, cy, sp(24f), fg)
+            KeyType.MODE_NUM, KeyType.MODE_SYM, KeyType.MODE_ABC -> drawCentered(c, k.label, cx, cy, sp(16f), fg)
+            KeyType.SPACE -> drawCentered(c, "space", cx, cy, sp(16f), fg)
+            KeyType.RETURN -> drawCentered(c, returnLabel, cx, cy, sp(16f), fg)
+            KeyType.SHIFT -> drawShiftIcon(c, cx, cy, fg)
+            KeyType.DELETE -> drawDeleteIcon(c, cx, cy, fg, isPressed, col)
+            KeyType.GLOBE -> drawGlobeIcon(c, cx, cy, fg)
+            KeyType.EMOJI -> drawSmileyIcon(c, cx, cy, fg)
+        }
+    }
+
+    private fun drawShiftIcon(c: Canvas, cx: Float, cy: Float, color: Int) {
+        val u = dp(1f)
+        val p = Path().apply {
+            moveTo(cx, cy - 9 * u)
+            lineTo(cx + 10 * u, cy + 0.5f * u)
+            lineTo(cx + 4.5f * u, cy + 0.5f * u)
+            lineTo(cx + 4.5f * u, cy + 8 * u)
+            lineTo(cx - 4.5f * u, cy + 8 * u)
+            lineTo(cx - 4.5f * u, cy + 0.5f * u)
+            lineTo(cx - 10 * u, cy + 0.5f * u)
+            close()
+        }
+        stroke.color = color
+        stroke.strokeWidth = 1.8f * u
+        if (shift != Shift.OFF) {
+            fill.color = color
+            c.drawPath(p, fill)
+        }
+        c.drawPath(p, stroke)
+        if (shift == Shift.CAPS) {
+            fill.color = color
+            c.drawRect(cx - 4.5f * u, cy + 10.5f * u, cx + 4.5f * u, cy + 12.5f * u, fill)
+        }
+    }
+
+    private fun drawDeleteIcon(c: Canvas, cx: Float, cy: Float, color: Int, filled: Boolean, col: Colors) {
+        val u = dp(1f)
+        val p = Path().apply {
+            moveTo(cx - 12 * u, cy)
+            lineTo(cx - 5.5f * u, cy - 8 * u)
+            lineTo(cx + 11 * u, cy - 8 * u)
+            lineTo(cx + 11 * u, cy + 8 * u)
+            lineTo(cx - 5.5f * u, cy + 8 * u)
+            close()
+        }
+        stroke.color = color
+        stroke.strokeWidth = 1.7f * u
+        c.drawPath(p, stroke)
+        // The cross is cut out of the glyph when the key is held, as on iOS.
+        stroke.color = if (filled) col.special else color
+        stroke.strokeWidth = 1.7f * u
+        c.drawLine(cx - 1.5f * u, cy - 3.5f * u, cx + 6 * u, cy + 3.5f * u, stroke)
+        c.drawLine(cx + 6 * u, cy - 3.5f * u, cx - 1.5f * u, cy + 3.5f * u, stroke)
+    }
+
+    private fun drawGlobeIcon(c: Canvas, cx: Float, cy: Float, color: Int) {
+        val u = dp(1f)
+        stroke.color = color
+        stroke.strokeWidth = 1.5f * u
+        c.drawCircle(cx, cy, 9 * u, stroke)
+        c.drawOval(cx - 4 * u, cy - 9 * u, cx + 4 * u, cy + 9 * u, stroke)
+        c.drawLine(cx - 9 * u, cy, cx + 9 * u, cy, stroke)
+        c.drawLine(cx, cy - 9 * u, cx, cy + 9 * u, stroke)
+    }
+
+    private fun drawSmileyIcon(c: Canvas, cx: Float, cy: Float, color: Int) {
+        val u = dp(1f)
+        stroke.color = color
+        stroke.strokeWidth = 1.5f * u
+        c.drawCircle(cx, cy, 9.5f * u, stroke)
+        fill.color = color
+        c.drawCircle(cx - 3.3f * u, cy - 2.5f * u, 1.3f * u, fill)
+        c.drawCircle(cx + 3.3f * u, cy - 2.5f * u, 1.3f * u, fill)
+        c.drawArc(cx - 5.5f * u, cy - 4.5f * u, cx + 5.5f * u, cy + 6.5f * u, 25f, 130f, false, stroke)
+    }
+
+    /** The balloon that rises above a held key, joined to it by a neck, like on iOS. */
+    private fun drawPreview(c: Canvas, k: Key, col: Colors) {
+        val r = k.rect
+        val bw = r.width() * 1.5f
+        val bh = r.height() * 1.2f
+        val left = (r.centerX() - bw / 2).coerceIn(dp(2f), width - bw - dp(2f))
+        val balloon = RectF(left, r.top - bh + dp(6f), left + bw, r.top + dp(6f))
+        val rad = radius * 1.8f
+        val path = Path().apply { addRoundRect(balloon, rad, rad, Path.Direction.CW) }
+        val neck = Path().apply { addRect(r.left, balloon.bottom - rad * 2, r.right, r.top + radius * 2, Path.Direction.CW) }
+        val keyPath = Path().apply { addRoundRect(r, radius, radius, Path.Direction.CW) }
+        path.op(neck, Path.Op.UNION)
+        path.op(keyPath, Path.Op.UNION)
+
+        fill.color = col.shadow
+        c.save()
+        c.translate(0f, dp(1.5f))
+        c.drawPath(path, fill)
+        c.restore()
+        fill.color = col.key
+        c.drawPath(path, fill)
+        drawCentered(c, display(k), balloon.centerX(), balloon.centerY() - dp(1f), sp(36f), col.text)
+    }
+
+    private fun drawAccents(c: Canvas, col: Colors) {
+        val rad = radius * 1.8f
+        fill.color = col.shadow
+        c.drawRoundRect(accentRect.left, accentRect.top + dp(1.5f), accentRect.right, accentRect.bottom + dp(1.5f), rad, rad, fill)
+        fill.color = col.key
+        c.drawRoundRect(accentRect, rad, rad, fill)
+        val cell = accentRect.width() / accentList.size
+        accentList.forEachIndexed { i, s ->
+            val left = accentRect.left + i * cell
+            if (i == accentIndex) {
+                fill.color = accent
+                c.drawRoundRect(left + dp(2f), accentRect.top + dp(2f), left + cell - dp(2f), accentRect.bottom - dp(2f), radius * 1.4f, radius * 1.4f, fill)
+            }
+            drawCentered(
+                c, s, left + cell / 2, accentRect.centerY(), if (menuMode) sp(15f) else sp(26f),
+                if (i == accentIndex) 0xFFFFFFFF.toInt() else col.text,
+            )
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        handler.removeCallbacksAndMessages(null)
+        super.onDetachedFromWindow()
+    }
+}

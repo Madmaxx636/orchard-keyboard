@@ -1,0 +1,36 @@
+package app.orchard.keyboard
+
+import android.content.Context
+import android.content.SharedPreferences
+
+object Prefs {
+    private fun sp(c: Context): SharedPreferences = c.getSharedPreferences("prefs", Context.MODE_PRIVATE)
+
+    fun haptic(c: Context) = sp(c).getBoolean("haptic", true)
+    fun sound(c: Context) = sp(c).getBoolean("sound", true)
+    fun popups(c: Context) = sp(c).getBoolean("popups", true)
+    fun suggestions(c: Context) = sp(c).getBoolean("suggestions", true)
+    fun doubleSpacePeriod(c: Context) = sp(c).getBoolean("double_space", true)
+    fun autoCorrect(c: Context) = sp(c).getBoolean("auto_correct", true)
+    fun smartPunct(c: Context) = sp(c).getBoolean("smart_punct", true)
+    fun autoCap(c: Context) = sp(c).getBoolean("auto_cap", true)
+
+    /** 0 = follow system, 1 = light, 2 = dark. */
+    fun theme(c: Context) = sp(c).getInt("theme", 0)
+    /** 0 = compact, 1 = standard, 2 = tall. */
+    fun size(c: Context) = sp(c).getInt("size", 1)
+    /** 0 = off, 1 = keyboard hugs the left edge, 2 = hugs the right edge. */
+    fun oneHanded(c: Context) = sp(c).getInt("one_handed", 0)
+    fun accent(c: Context) = sp(c).getInt("accent", 0)
+
+    fun recents(c: Context): List<String> =
+        sp(c).getString("recents", "").orEmpty().split(' ').filter { it.isNotBlank() }
+
+    fun set(c: Context, key: String, value: Boolean) = sp(c).edit().putBoolean(key, value).apply()
+    fun set(c: Context, key: String, value: Int) = sp(c).edit().putInt(key, value).apply()
+
+    fun addRecent(c: Context, emoji: String) {
+        val list = (listOf(emoji) + recents(c).filter { it != emoji }).take(28)
+        sp(c).edit().putString("recents", list.joinToString(" ")).apply()
+    }
+}

@@ -1,0 +1,129 @@
+package app.orchard.keyboard
+
+import android.app.Activity
+import android.content.Context
+import android.graphics.Color
+import android.os.Bundle
+import android.provider.Settings
+import android.text.InputType
+import android.view.Gravity
+import android.view.View
+import android.view.inputmethod.InputMethodManager
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Switch
+import android.widget.TextView
+
+class SettingsActivity : Activity() {
+    private lateinit var status: TextView
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(24), dp(20), dp(24))
+        }
+
+        col.addView(TextView(this).apply {
+            text = "Orchard Keyboard"
+            textSize = 28f
+            setTextColor(Color.BLACK)
+        })
+        status = TextView(this).apply {
+            textSize = 15f
+            setPadding(0, dp(8), 0, dp(16))
+        }
+        col.addView(status)
+
+        col.addView(button("1. Enable the keyboard") {
+            startActivity(android.content.Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
+        })
+        col.addView(button("2. Switch to it") {
+            (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
+        })
+
+        col.addView(EditText(this).apply {
+            hint = "3. Tap here to try it out"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            minLines = 3
+            gravity = Gravity.TOP
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+
+        col.addView(heading("Appearance"))
+        col.addView(choice("Theme", "theme", listOf("System", "Light", "Dark"), Prefs.theme(this)))
+        col.addView(choice("Accent color", "accent", listOf("Blue", "Green", "Orange", "Pink", "Purple"), Prefs.accent(this)))
+        col.addView(choice("Keyboard height", "size", listOf("Compact", "Standard", "Tall"), Prefs.size(this)))
+        col.addView(choice("One-handed mode", "one_handed", listOf("Off", "Left hand", "Right hand"), Prefs.oneHanded(this)))
+
+        col.addView(heading("Typing"))
+        col.addView(toggle("Auto-correction and text shortcuts", "auto_correct", Prefs.autoCorrect(this)))
+        col.addView(toggle("Smart punctuation (curly quotes, em-dash)", "smart_punct", Prefs.smartPunct(this)))
+        col.addView(toggle("Auto-capitalization", "auto_cap", Prefs.autoCap(this)))
+        col.addView(toggle("Word suggestions", "suggestions", Prefs.suggestions(this)))
+        col.addView(toggle("Double space inserts a period", "double_space", Prefs.doubleSpacePeriod(this)))
+
+        col.addView(heading("Feel"))
+        col.addView(toggle("Haptic feedback", "haptic", Prefs.haptic(this)))
+        col.addView(toggle("Key click sound", "sound", Prefs.sound(this)))
+        col.addView(toggle("Key pop-up preview", "popups", Prefs.popups(this)))
+
+        col.addView(TextView(this).apply {
+            text = "Tips: hold a letter for accents, hold the space bar to move the cursor, hold the globe or emoji key for one-handed mode, double-tap shift for caps lock, and say \"omw\" for a shortcut."
+            textSize = 13f
+            setPadding(0, dp(20), 0, 0)
+        })
+
+        setContentView(ScrollView(this).apply { addView(col) })
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        val enabled = imm.enabledInputMethodList.any { it.packageName == packageName }
+        val current = runCatching {
+            Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)?.contains(packageName) == true
+        }.getOrDefault(false)
+        status.text = when {
+            current -> "Active: Orchard Keyboard is your current keyboard."
+            enabled -> "Enabled, but not selected. Use step 2 to switch to it."
+            else -> "Not enabled yet. Start with step 1."
+        }
+    }
+
+    private fun heading(label: String) = TextView(this).apply {
+        text = label
+        textSize = 18f
+        setTextColor(Color.BLACK)
+        setPadding(0, dp(24), 0, dp(4))
+    }
+
+    /** A button that cycles through [options] and stores the index. */
+    private fun choice(label: String, key: String, options: List<String>, initial: Int) = Button(this).apply {
+        var index = initial.coerceIn(0, options.size - 1)
+        isAllCaps = false
+        text = "$label: ${options[index]}"
+        setOnClickListener {
+            index = (index + 1) % options.size
+            Prefs.set(this@SettingsActivity, key, index)
+            text = "$label: ${options[index]}"
+        }
+    }
+
+    private fun button(label: String, onClick: () -> Unit) = Button(this).apply {
+        text = label
+        isAllCaps = false
+        setOnClickListener { onClick() }
+    }
+
+    private fun toggle(label: String, key: String, initial: Boolean) = Switch(this).apply {
+        text = label
+        textSize = 16f
+        isChecked = initial
+        setPadding(0, dp(8), 0, dp(8))
+        setOnCheckedChangeListener { _: View, checked: Boolean -> Prefs.set(this@SettingsActivity, key, checked) }
+    }
+}
