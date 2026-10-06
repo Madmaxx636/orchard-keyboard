@@ -155,15 +155,40 @@ class SettingsActivity : ThemedActivity() {
 
         // --- sounds and haptics ---------------------------------------------------------------
         col.addView(ui.header("Sounds & Haptics"))
+        val iPhoneStyle = Prefs.soundStyle(this) == 0
+        val soundRows = mutableListOf(
+            toggle("Key Clicks", "sound", Prefs.sound(this)),
+            picker("Click Sound", "sound_style", listOf("iPhone Style", "Android System"), Prefs.soundStyle(this)),
+        )
+        if (iPhoneStyle) {
+            val tones = KeySounds.Tone.entries.map { it.label }
+            val tone = Prefs.soundTone(this).coerceIn(0, tones.size - 1)
+            soundRows += ui.valueRow("Click Tone", tones[tone]) {
+                ui.showPicker("Click Tone", tones, tone) { i ->
+                    Prefs.set(this, "sound_tone", i)
+                    render()
+                    KeySounds.preview(this)
+                }
+            }
+            soundRows += ui.sliderRow("Volume", 0, 100, Prefs.soundVolume(this), { "$it%" }) {
+                Prefs.set(this, "sound_volume", it)
+                KeySounds.preview(this)
+            }
+            soundRows += ui.sliderRow("Pitch", -30, 30, Prefs.soundPitch(this), { if (it > 0) "+$it%" else "$it%" }) {
+                Prefs.set(this, "sound_pitch", it)
+                KeySounds.preview(this)
+            }
+            soundRows += ui.buttonRow("Play Sample") { KeySounds.preview(this) }
+        }
+        soundRows += toggle("Haptic Feedback", "haptic", Prefs.haptic(this))
+        soundRows += toggle("Key Pop-Ups", "popups", Prefs.popups(this))
+        col.addView(ui.group(*soundRows.toTypedArray()))
         col.addView(
-            ui.group(
-                toggle("Key Clicks", "sound", Prefs.sound(this)),
-                picker("Click Sound", "sound_style", listOf("iPhone Style", "Android System"), Prefs.soundStyle(this)),
-                toggle("Haptic Feedback", "haptic", Prefs.haptic(this)),
-                toggle("Key Pop-Ups", "popups", Prefs.popups(this)),
+            ui.footer(
+                "iPhone Style uses synthesized clicks with a different tone for letters, delete and space. " +
+                    "Classic is the default; Soft and Deep are rounder, Crisp is sharper. Letting go of a slider plays a sample.",
             ),
         )
-        col.addView(ui.footer("iPhone Style uses synthesized clicks with a different tone for letters, delete and space."))
 
         // --- about ----------------------------------------------------------------------------
         col.addView(ui.header("About"))

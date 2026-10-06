@@ -68,4 +68,35 @@ class KeySoundsTest {
         assertEquals(samples.size * 2, b.getInt(40))
         assertEquals(samples[100], b.getShort(44 + 200))                     // the audio is where the header says
     }
+
+    @Test
+    fun everyToneIsStillACleanClickInAllThreeVoices() {
+        for (tone in KeySounds.Tone.entries) for (kind in KeySounds.Kind.entries) {
+            val s = KeySounds.synth(kind, tone)
+            val name = "$tone/$kind"
+            assertEquals(name, KeySounds.length(tone), s.size)
+            assertTrue("$name peak", s.maxOf { abs(it.toInt()) } / 32767.0 in 0.5..0.6)
+            assertTrue("$name starts at zero", abs(s[0].toInt()) < 2000)
+            assertTrue("$name decays", rms(s, s.size - ms(10.0), s.size) < 0.05 * rms(s, 0, ms(10.0)))
+            assertTrue("$name ends at zero", abs(s.last().toInt()) < 50)
+        }
+    }
+
+    @Test
+    fun tonesDifferInPitchFromDeepUpToCrisp() {
+        fun pitch(t: KeySounds.Tone) = zeroCrossings(KeySounds.synth(KeySounds.Kind.LETTER, t), ms(15.0))
+        val deep = pitch(KeySounds.Tone.DEEP)
+        val soft = pitch(KeySounds.Tone.SOFT)
+        val classic = pitch(KeySounds.Tone.CLASSIC)
+        val crisp = pitch(KeySounds.Tone.CRISP)
+        assertTrue("deep $deep < soft $soft", deep < soft)
+        assertTrue("soft $soft < classic $classic", soft < classic)
+        assertTrue("classic $classic < crisp $crisp", classic < crisp)
+    }
+
+    @Test
+    fun theDefaultToneIsExactlyWhatShippedBefore() {
+        assertArrayEquals(KeySounds.synth(KeySounds.Kind.LETTER), KeySounds.synth(KeySounds.Kind.LETTER, KeySounds.Tone.CLASSIC))
+        assertEquals(KeySounds.Tone.CLASSIC, KeySounds.Tone.entries[0])
+    }
 }

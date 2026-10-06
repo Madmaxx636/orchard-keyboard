@@ -168,6 +168,25 @@ class Ui(private val context: Context, val theme: UiTheme) {
 
     fun contentRow(view: View) = row { addView(view, LinearLayout.LayoutParams(-1, -2)) }
 
+    /** A title with its current value on one line and a slider under it. [onCommit] fires when the finger lifts. */
+    fun sliderRow(title: String, min: Int, max: Int, value: Int, format: (Int) -> String, onCommit: (Int) -> Unit) = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dpi(16f), dpi(10f), dpi(16f), dpi(6f))
+        val valueLabel = text(format(value), 17f, theme.secondary)
+        addView(
+            LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                addView(text(title, 17f, theme.label).apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
+                addView(valueLabel)
+            },
+            LinearLayout.LayoutParams(-1, -2),
+        )
+        addView(
+            IosSlider(context, theme, min, max, value, { valueLabel.text = format(it) }, onCommit),
+            LinearLayout.LayoutParams(-1, dpi(36f)).apply { topMargin = dpi(4f) },
+        )
+    }
+
     // --- sheets and alerts -----------------------------------------------------------------------
 
     private fun dialog(gravity: Int): Dialog = Dialog(context, android.R.style.Theme_Translucent_NoTitleBar).apply {
@@ -395,5 +414,59 @@ class Check(context: Context, private val color: Int) : View(context) {
         val cx = width / 2f
         val cy = height / 2f
         c.drawPath(Path().apply { moveTo(cx - 7 * u, cy); lineTo(cx - 2 * u, cy + 5 * u); lineTo(cx + 7 * u, cy - 6 * u) }, paint)
+    }
+}
+
+/** The iOS slider: a thin track filled with the accent colour up to a round white knob. */
+class IosSlider(
+    context: Context,
+    private val theme: UiTheme,
+    private val min: Int,
+    private val max: Int,
+    value: Int,
+    private val onLive: (Int) -> Unit,
+    private val onCommit: (Int) -> Unit,
+) : View(context) {
+    var value = value.coerceIn(min, max)
+        private set
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    private fun dp(v: Float) = v * resources.displayMetrics.density
+
+    private fun fractionAt(x: Float): Float {
+        val knob = dp(14f)
+        return ((x - knob) / (width - 2 * knob)).coerceIn(0f, 1f)
+    }
+
+    override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
+        when (e.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_MOVE -> {
+                parent?.requestDisallowInterceptTouchEvent(true)      // stop the page scrolling while dragging
+                val v = min + Math.round(fractionAt(e.x) * (max - min))
+                if (v != value) {
+                    value = v
+                    onLive(v)
+                    invalidate()
+                }
+            }
+            android.view.MotionEvent.ACTION_UP -> onCommit(value)
+        }
+        return true
+    }
+
+    override fun onDraw(c: Canvas) {
+        val knob = dp(14f)
+        val cy = height / 2f
+        val frac = (value - min).toFloat() / (max - min)
+        val x = knob + (width - 2 * knob) * frac
+        val trackH = dp(4f)
+        paint.color = theme.switchOff
+        c.drawRoundRect(knob, cy - trackH / 2, width - knob, cy + trackH / 2, trackH / 2, trackH / 2, paint)
+        paint.color = theme.accent
+        c.drawRoundRect(knob, cy - trackH / 2, x, cy + trackH / 2, trackH / 2, trackH / 2, paint)
+        paint.color = 0x33000000
+        c.drawCircle(x, cy + dp(1.5f), knob, paint)
+        paint.color = 0xFFFFFFFF.toInt()
+        c.drawCircle(x, cy, knob, paint)
     }
 }

@@ -3,6 +3,8 @@ package app.orchard.keyboard
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
+import android.os.Handler
+import android.os.Looper
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -22,6 +24,17 @@ import kotlin.random.Random
 object KeySounds {
     enum class Kind { LETTER, DELETE, MODIFIER }
 
+    /**
+     * The character of the clicks. Each tone scales the base voices below: pitch multiplies every frequency, decay
+     * multiplies how long each partial rings (longer = rounder), noise scales the attack transient (more = crisper).
+     */
+    enum class Tone(val label: String, val pitch: Double, val decay: Double, val noise: Double) {
+        CLASSIC("Classic", 1.0, 1.0, 1.0),
+        SOFT("Soft", 0.8, 1.3, 0.5),
+        CRISP("Crisp", 1.25, 0.7, 1.4),
+        DEEP("Deep", 0.62, 1.5, 0.6),
+    }
+
     /** One click: damped sine partials as (frequency Hz, level, decay time constant seconds), plus a noise transient. */
     class Voice(val partials: List<Triple<Double, Double, Double>>, val noise: Double, val noiseDecay: Double)
 
@@ -35,17 +48,22 @@ object KeySounds {
     private const val DURATION_SECONDS = 0.045
     private const val PEAK = 0.55
 
+    /** How many samples a click of this tone has: 45 ms, longer for tones that ring longer. */
+    internal fun length(tone: Tone) = (SAMPLE_RATE * DURATION_SECONDS * maxOf(1.0, tone.decay)).toInt()
+
     /** The click as 16-bit samples. Deterministic: the noise transient uses a fixed seed. */
-    internal fun synth(kind: Kind): ShortArray {
+    internal fun synth(kind: Kind, tone: Tone = Tone.CLASSIC): ShortArray {
         val voice = voices.getValue(kind)
-        val n = (SAMPLE_RATE * DURATION_SECONDS).toInt()
+        val n = length(tone)
         val rnd = Random(kind.ordinal + 1)
         val raw = DoubleArray(n)
         for (i in 0 until n) {
             val t = i.toDouble() / SAMPLE_RATE
             var v = 0.0
-            for ((freq, level, tau) in voice.partials) v += level * sin(2 * PI * freq * t) * exp(-t / tau)
-            v += voice.noise * (rnd.nextDouble() * 2 - 1) * exp(-t / voice.noiseDecay)
+            for ((freq, level, tau) in voice.partials) {
+                v += level * sin(2 * PI * freq * tone.pitch * t) * exp(-t / (tau * tone.decay))
+            }
+            v += voice.noise * tone.noise * (rnd.nextDouble() * 2 - 1) * exp(-t / voice.noiseDecay)
             val attack = if (t < 0.0003) t / 0.0003 else 1.0     // 0.3 ms ramp so it starts without a pop
             val release = if (i > n - 100) (n - i) / 100.0 else 1.0
             raw[i] = v * attack * release
@@ -66,13 +84,13 @@ object KeySounds {
     }
 
     private var pool: SoundPool? = null
-    private val ids = HashMap<Kind, Int>()
+    private val ids = HashMap<Pair<Tone, Kind>, Int>()
     private val loaded = HashSet<Int>()
+    private val main by lazy { Handler(Looper.getMainLooper()) }
 
-    /** Builds the sounds once. Cheap enough to call on every key press. */
-    private fun ensure(context: Context) {
-        if (pool != null) return
-        val p = SoundPool.Builder()
+    /** Builds the player, and loads the three clicks of [tone] if they are not loaded yet. Cheap to call on every key. */
+    private fun ensure(context: Context, tone: Tone) {
+        val p = pool ?: SoundPool.Builder()
             .setMaxStreams(4)
             .setAudioAttributes(
                 AudioAttributes.Builder()
@@ -81,28 +99,45 @@ object KeySounds {
                     .build(),
             )
             .build()
-        p.setOnLoadCompleteListener { _, id, status ->
-            android.util.Log.i("OrchardSound", "click $id loaded, status=$status")
-            if (status == 0) synchronized(loaded) { loaded += id }
-        }
+            .also { np ->
+                np.setOnLoadCompleteListener { _, id, status ->
+                    android.util.Log.i("OrchardSound", "click $id loaded, status=$status")
+                    if (status == 0) synchronized(loaded) { loaded += id }
+                }
+                pool = np
+            }
         val dir = File(context.applicationContext.cacheDir, "keysounds").apply { mkdirs() }
         for (kind in Kind.entries) {
-            val f = File(dir, "${kind.name.lowercase()}.wav")
-            f.writeBytes(wav(synth(kind)))
-            ids[kind] = p.load(f.path, 1)
+            if (ids.containsKey(tone to kind)) continue
+            val f = File(dir, "${tone.name.lowercase()}_${kind.name.lowercase()}.wav")
+            f.writeBytes(wav(synth(kind, tone)))
+            ids[tone to kind] = p.load(f.path, 1)
         }
-        pool = p
     }
 
+    private fun tone(context: Context) = Tone.entries[Prefs.soundTone(context).coerceIn(0, Tone.entries.size - 1)]
+
     /** Warms the sounds up so the first key press is not silent. */
-    fun prepare(context: Context) = ensure(context)
+    fun prepare(context: Context) = ensure(context, tone(context))
 
     fun play(context: Context, kind: Kind) {
-        ensure(context)
-        val id = ids[kind] ?: return
+        val tone = tone(context)
+        ensure(context, tone)
+        val id = ids[tone to kind] ?: return
         if (synchronized(loaded) { id !in loaded }) return        // still loading: skip rather than block typing
-        val stream = pool?.play(id, 0.8f, 0.8f, 1, 0, 1f) ?: 0
+        val volume = (Prefs.soundVolume(context) / 100f).coerceIn(0f, 1f)
+        val rate = (1f + Prefs.soundPitch(context) / 100f).coerceIn(0.5f, 2f)
+        val stream = pool?.play(id, volume, volume, 1, 0, rate) ?: 0
         if (stream == 0) android.util.Log.w("OrchardSound", "click $kind did not start")
+    }
+
+    /** Plays a letter, delete and space click in turn with the current settings, so a change can be heard. */
+    fun preview(context: Context) {
+        val app = context.applicationContext
+        ensure(app, tone(app))
+        listOf(Kind.LETTER to 150L, Kind.DELETE to 400L, Kind.MODIFIER to 650L).forEach { (kind, delay) ->
+            main.postDelayed({ play(app, kind) }, delay)
+        }
     }
 
     fun release() {
