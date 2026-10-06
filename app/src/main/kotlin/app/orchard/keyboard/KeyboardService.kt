@@ -33,15 +33,16 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
         super.onCreate()
         WordLists.init(this)
         Learner.init(this)
-        Speller.init(this)
         Speller.onResult = { refreshSuggestions() }
         SpellConfig.load(this)
+        syncSystemSpeller()
         getSharedPreferences("prefs", MODE_PRIVATE).registerOnSharedPreferenceChangeListener(prefListener)
     }
 
     // Held in a field because SharedPreferences only keeps a weak reference to its listeners.
     private val prefListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         SpellConfig.load(this)
+        syncSystemSpeller()
         if (::kv.isInitialized) refreshSuggestions()
     }
 
@@ -56,6 +57,11 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
         Speller.shutdown()
         Learner.save()
         super.onDestroy()
+    }
+
+    /** Opens the system spell-checker session only while the switch is on, and closes it when it goes off. */
+    private fun syncSystemSpeller() {
+        if (SpellConfig.useSystem) Speller.init(this) else Speller.shutdown()
     }
 
     override fun onCreateInputView(): View {

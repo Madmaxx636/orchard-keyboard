@@ -20,7 +20,7 @@ object Prefs {
     fun spellContext(c: Context) = sp(c).getBoolean("spell_context", true)
     fun spellNames(c: Context) = sp(c).getBoolean("spell_names", true)
     fun spellBar(c: Context) = sp(c).getBoolean("spell_bar", true)
-    fun spellSystem(c: Context) = sp(c).getBoolean("spell_system", true)
+    fun spellSystem(c: Context) = sp(c).getBoolean("spell_system", c.resources.getBoolean(R.bool.spell_system_default))
     /** 0 = careful, 1 = balanced, 2 = eager. */
     fun spellStrength(c: Context) = sp(c).getInt("spell_strength", 1)
     fun autoCap(c: Context) = sp(c).getBoolean("auto_cap", true)

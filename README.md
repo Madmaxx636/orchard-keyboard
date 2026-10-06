@@ -6,10 +6,14 @@ space-bar trackpad and light/dark themes.
 
 Build (needs an Android SDK with platform 34; set `sdk.dir` in `local.properties`):
 
-- `./gradlew assembleOfflineDebug` - **Offline edition**: only the word lists bundled in the app.
-- `./gradlew assembleGoogleDebug` - **Google edition**: the same, plus it asks Android's system spell checker about each word
-  (`Speller.kt` in `src/google`). Which checker that is depends on the phone's setting
-  (Settings > System > Languages > Spell checker); neither edition requests the INTERNET permission.
+- `./gradlew assembleOfflineDebug` - **Offline edition**: spelling uses the word lists bundled in the app. The
+  "Also ask the system spell checker" switch exists here too but is **off by default**; while it is off the keyboard never
+  opens a session with that checker.
+- `./gradlew assembleGoogleDebug` - **Google edition**: the same code, with that switch **on by default**.
+
+With the switch on, each word you type is also given to Android's system spell checker (`Speller.kt`). Which checker that is depends
+on the phone's setting (Settings > System > Languages > Spell checker); it is a separate app and handles words its own way.
+Neither edition requests the INTERNET permission.
 
 The editions have different application ids, so both can be installed side by side.
 

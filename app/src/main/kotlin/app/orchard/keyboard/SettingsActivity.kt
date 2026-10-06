@@ -91,9 +91,12 @@ class SettingsActivity : Activity() {
         col.addView(toggle("Text shortcuts (e.g. omw)", "shortcuts", Prefs.shortcuts(this)))
         col.addView(toggle("Leave capitalized words (names) alone", "spell_names", Prefs.spellNames(this)))
         col.addView(toggle("Show spelling fix in the suggestion bar", "spell_bar", Prefs.spellBar(this)))
-        if (Speller.supported) {
-            col.addView(toggle("Also ask the system spell checker", "spell_system", Prefs.spellSystem(this)))
-        }
+        col.addView(toggle("Also ask the system spell checker", "spell_system", Prefs.spellSystem(this)))
+        col.addView(TextView(this).apply {
+            setText(R.string.system_check_note)
+            textSize = 13f
+            setPadding(0, dp(2), 0, dp(6))
+        })
         col.addView(TextView(this).apply {
             text = "Careful: words of 6+ letters, one edit away. Balanced: 5+ letters, two edits for long words. " +
                 "Eager: 4+ letters and bolder fixes. Strength also sets how sure the context fixes must be. " +

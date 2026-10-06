@@ -10,15 +10,14 @@ import android.view.textservice.TextInfo
 import android.view.textservice.TextServicesManager
 
 /**
- * Google edition: asks Android's system spell checker about the word being typed.
+ * Asks Android's system spell checker about the word being typed. Only used when the "system spell checker" switch
+ * is on (default: on in the Google edition, off in the Offline edition); when it is off, no session is ever opened.
  *
  * The answer arrives asynchronously, so each word is requested while it is being typed and the result cached;
  * by the time the word is finished, [lookup] can answer straight away. If the system has no spell checker
  * enabled, nothing is ever cached and the keyboard falls back to its own lists.
  */
 object Speller {
-    const val supported = true
-
     var onResult: (() -> Unit)? = null
 
     private val main by lazy { Handler(Looper.getMainLooper()) }
@@ -49,6 +48,7 @@ object Speller {
         if (session != null) return
         val tsm = context.getSystemService(TextServicesManager::class.java) ?: return
         session = tsm.newSpellCheckerSession(null, null, listener, true)
+        android.util.Log.i("OrchardSpell", "system spell checker session opened: ${session != null}")
     }
 
     fun request(word: String) {
@@ -66,6 +66,7 @@ object Speller {
     fun lookup(word: String): String? = cache[word.lowercase()]?.takeIf { it.isNotEmpty() }
 
     fun shutdown() {
+        if (session != null) android.util.Log.i("OrchardSpell", "system spell checker session closed")
         session?.close()
         session = null
         pending.clear()
