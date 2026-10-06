@@ -26,6 +26,11 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
     /** (what the user typed, what we replaced it with) while backspace can still undo an auto-correction. */
     private var undo: Pair<String, String>? = null
 
+    override fun onCreate() {
+        super.onCreate()
+        Suggestions.init(this)
+    }
+
     override fun onCreateInputView(): View {
         kv = KeyboardView(this)
         kv.listener = this
