@@ -39,6 +39,9 @@ suggestions off. Data lives in `files/learned.txt` in the app's private storage 
 off, or delete it, from the app's settings ("Learn from what I type" / "Forget learned words").
 
 ## Spelling correction
+Common misspellings (`accomodate`, `definately`, ...) are fixed from a hand-written table in `AutoCorrect.kt` before anything else, because
+the loose word lists themselves contain some of them. Everything below handles the rest.
+
 `Spelling.kt` fixes words that are one edit away from a common word (same first letter, most frequent candidate wins).
 It only touches words of 5+ letters that are not in the dictionary and not learned by the user, and it
 leaves capitalised mid-sentence words (names) and ALL-CAPS words alone. Backspace right after a correction undoes it and the
