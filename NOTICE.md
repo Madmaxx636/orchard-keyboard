@@ -1,0 +1,12 @@
+# Third-party data
+
+The word data bundled in `app/src/main/assets/` was derived from these sources by a one-off script (the script is not shipped).
+
+| File | Derived from | License |
+| --- | --- | --- |
+| `misspellings.txt` | [Wikipedia: Lists of common misspellings / For machines](https://en.wikipedia.org/wiki/Wikipedia:Lists_of_common_misspellings/For_machines), by Wikipedia contributors. Filtered: entries whose "misspelling" is a real word were removed, and where several fixes were listed the commonest was kept. | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). **This file is an adaptation and is shared under the same license.** |
+| `dictionary.txt` | [dwyl/english-words](https://github.com/dwyl/english-words) `words_alpha.txt`; Debian `wamerican` / `wbritish` (built from [SCOWL](http://wordlist.aspell.net/)) | Unlicense (public domain); SCOWL's permissive license |
+| `words.txt` | Word *ranking* from Peter Norvig's [`count_1w.txt`](https://norvig.com/ngrams/), restricted to words in the dictionaries above | Norvig licenses his code under MIT; his page states no separate license for the data, which derives from the Google Web Trillion Word Corpus. Check before redistributing. |
+| `bigrams.txt` | Word-pair *ranking* from Norvig's [`count_2w.txt`](https://norvig.com/ngrams/), restricted to words in `words.txt` | Same as above |
+
+The app's own source code is separate from these data files.

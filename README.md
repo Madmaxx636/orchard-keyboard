@@ -14,7 +14,7 @@ Build (needs an Android SDK with platform 34; set `sdk.dir` in `local.properties
 The editions have different application ids, so both can be installed side by side.
 
 ## Word lists
-Built from three sources by a one-off script (not shipped; the results are the two files in `app/src/main/assets/`):
+Third-party data and licenses: see [NOTICE.md](NOTICE.md). Built from several sources by a one-off script (not shipped; the results are the two files in `app/src/main/assets/`):
 
 - `words_alpha.txt` from [dwyl/english-words](https://github.com/dwyl/english-words) (Unlicense / public domain), about 370,000 words.
 - Debian's `wamerican` and `wbritish` lists (`/usr/share/dict`), built from [SCOWL](http://wordlist.aspell.net/).
@@ -27,6 +27,10 @@ What the app ships:
 - `words.txt`: about 97,000 real words, most frequent first. Drives completions; the commonest 50,000 also rank typo fixes.
   Only words that appear in the real-word lists are included, which keeps the web corpus's spam and junk out of suggestions.
   Suggestions are not otherwise filtered for offensive words.
+- `misspellings.txt`: about 4,250 known misspellings and their usual fixes, from Wikipedia's list of common misspellings (CC BY-SA 4.0).
+  Entries whose "misspelling" is a real word are removed. Used after the hand-written table.
+- `bigrams.txt`: for about 15,000 common words, the 8 words that most often follow them. Drives next-word prediction when the bar is
+  empty, orders completions, and helps pick between spelling fixes.
 - `dictionary.txt`: about 375,000 words, sorted, used only to decide what counts as a real word. It also includes about 2,600
   frequent web words that are not in the real-word lists (brands, slang), so they are not "corrected". Frequent web
   misspellings ("definately") are deliberately left out so they can be corrected. Loaded as one byte array and binary-searched

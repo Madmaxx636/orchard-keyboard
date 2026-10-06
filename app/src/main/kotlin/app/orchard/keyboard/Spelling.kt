@@ -19,7 +19,7 @@ object Spelling {
      * The corrected spelling of [word], or null to leave it alone.
      * [allowCapital] says whether a leading capital may be ordinary (sentence start) rather than a name.
      */
-    fun correct(word: String, allowCapital: Boolean): String? {
+    fun correct(word: String, allowCapital: Boolean, prev: String = ""): String? {
         if (!WordLists.ready) return null
         if (word.length !in MIN_LENGTH..MAX_LENGTH) return null
         val lower = word.lowercase()
@@ -36,18 +36,19 @@ object Spelling {
             if (ok) return if (capitalized) s.replaceFirstChar { it.uppercase() } else s
         }
 
-        val best = nearest(lower) ?: return null
+        val best = nearest(lower, prev) ?: return null
         return if (capitalized) best.replaceFirstChar { it.uppercase() } else best
     }
 
     /**
      * The best common word within two edits of [lower]: same first letter (typos rarely change it), then
-     * fewest edits, then most frequent. A second edit costs as much as a word 16 times rarer, so a one-edit
+     * fewest edits, then most frequent (and, if [prev] is known, likelier after it). A second edit costs as much as a word 16 times rarer, so a one-edit
      * fix wins unless a two-edit one is far more common. Two edits are only allowed for longer words.
      */
-    private fun nearest(lower: String): String? {
+    private fun nearest(lower: String, prev: String): String? {
         val pool = WordLists.pool(lower[0]) ?: return null
         val maxEdits = if (lower.length >= 7) 2 else 1
+        val likelyNext = WordLists.nextWords(prev)
         var best: String? = null
         var bestCost = Double.MAX_VALUE
         for (i in pool.words.indices) {
@@ -55,7 +56,9 @@ object Spelling {
             if (abs(c.length - lower.length) > maxEdits) continue
             val d = editDistance(lower, c, maxEdits)
             if (d == 0 || d > maxEdits) continue
-            val cost = d * EDIT_COST + ln(pool.ranks[i] + 2.0) / LN2
+            // A word that often follows the previous word is worth as much as one 8 times more common.
+            val context = if (c in likelyNext) CONTEXT_BONUS else 0.0
+            val cost = d * EDIT_COST + ln(pool.ranks[i] + 2.0) / LN2 - context
             if (cost < bestCost) {
                 bestCost = cost
                 best = c
@@ -65,6 +68,7 @@ object Spelling {
     }
 
     private const val EDIT_COST = 4.0
+    private const val CONTEXT_BONUS = 3.0
     private val LN2 = ln(2.0)
 }
 

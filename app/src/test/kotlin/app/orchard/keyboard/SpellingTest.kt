@@ -13,7 +13,14 @@ class SpellingTest {
         @BeforeClass @JvmStatic
         fun loadRealLists() {
             val assets = File("src/main/assets")
-            WordLists.setData(File(assets, "words.txt").readLines().filter { it.isNotEmpty() }, File(assets, "dictionary.txt").readBytes())
+            val fixes = File(assets, "misspellings.txt").readLines().map { it.split('\t') }.filter { it.size == 2 }.associate { it[0] to it[1] }
+            val nexts = File(assets, "bigrams.txt").readLines().map { it.split(' ') }.filter { it.size >= 2 }.associate { it[0] to it.drop(1) }
+            WordLists.setData(
+                File(assets, "words.txt").readLines().filter { it.isNotEmpty() },
+                File(assets, "dictionary.txt").readBytes(),
+                fixes,
+                nexts,
+            )
         }
     }
 
@@ -71,5 +78,34 @@ class SpellingTest {
         assertTrue(fix!!, fix in setOf("defiantly", "definitely"))
         // a short word never gets a two-edit fix
         assertNull(Spelling.correct("wxqzy", allowCapital = false))
+    }
+
+    @Test
+    fun knownMisspellingsAreFixedFromTheBigList() {
+        assertEquals("abandoned", AutoCorrect.fix("abandonned"))      // only in the Wikipedia list, not the hand table
+        assertEquals("Abandoned", AutoCorrect.fix("Abandonned"))      // keeps a leading capital
+        assertEquals("definitely", AutoCorrect.fix("definatly"))
+    }
+
+    @Test
+    fun realWordsInTheMisspellingListAreNeverChanged() {
+        // These appear in Wikipedia's list but are real words, so the bundled file leaves them out.
+        for (w in listOf("loosing", "payed", "planed", "thru", "toke", "heros", "knifes")) assertNull(w, AutoCorrect.fix(w))
+    }
+
+    @Test
+    fun predictsTheNextWordFromTheCorpus() {
+        assertTrue("you" in WordLists.nextWords("thank"))
+        assertEquals("you", Suggestions.forWord("", "thank").first().text)
+        // with nothing before it, the usual sentence starters appear
+        assertEquals(listOf("I", "The", "I'm"), Suggestions.forWord("", "").map { it.text })
+        assertEquals(emptyList<String>(), WordLists.nextWords("zorblat"))
+    }
+
+    @Test
+    fun completionsPreferWordsThatOftenFollowThePreviousWord() {
+        // after "I", "am" is a far likelier continuation of "a" than the generally commoner "a"-words
+        val after = Suggestions.forWord("a", "i").map { it.text }
+        assertTrue(after.toString(), "am" in after)
     }
 }
