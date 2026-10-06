@@ -38,10 +38,12 @@ object Suggestions {
             .take(2)
             .toList()
         // Words you type yourself come first, then the general list. iOS puts the best guess in the middle slot.
-        val matches = (Learner.completions(word, 2) + base)
+        var matches = (Learner.completions(word, 2) + base)
             .distinctBy { it.lowercase() }
             .take(2)
             .map { matchCase(word, it) }
+        // Nothing starts with what was typed, so offer the spelling fix in the middle slot instead.
+        if (matches.isEmpty()) matches = listOfNotNull(Spelling.correct(word, allowCapital = true))
         val out = mutableListOf(Suggestion("\"$word\"", word))
         matches.forEach { out += Suggestion(it, it) }
         while (out.size < 3) out += Suggestion("", "")

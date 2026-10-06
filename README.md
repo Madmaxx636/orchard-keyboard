@@ -15,3 +15,12 @@ The keyboard learns the words you type and which word usually follows which (`Le
 completions and drive next-word prediction. It is skipped in password, email and URL fields and in fields that turn
 suggestions off. Data lives in `files/learned.txt` in the app's private storage and is excluded from backups. Turn it
 off, or delete it, from the app's settings ("Learn from what I type" / "Forget learned words").
+
+## Spelling correction
+`Spelling.kt` fixes words that are one edit away from a common word (same first letter, most frequent candidate wins).
+It only touches words of 5+ letters that are not in `app/src/main/assets/dictionary.txt` and not learned by the user, and it
+leaves capitalised mid-sentence words (names) and ALL-CAPS words alone. Backspace right after a correction undoes it and the
+word is left alone for the rest of the session.
+
+`dictionary.txt` is the lowercase words of Debian's `wamerican` package (`/usr/share/dict/american-english`), built from the
+[SCOWL](http://wordlist.aspell.net/) word lists. It is used only to decide what counts as a real word.

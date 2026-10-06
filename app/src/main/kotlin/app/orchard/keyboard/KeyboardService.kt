@@ -33,6 +33,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
         super.onCreate()
         Suggestions.init(this)
         Learner.init(this)
+        Spelling.init(this)
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -176,7 +177,9 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
         val before = ic.getTextBeforeCursor(40, 0)?.toString().orEmpty()
         val word = before.takeLastWhile(::isWordChar)
         if (word.isEmpty() || word.lowercase() in rejected) return null
-        var fixed = AutoCorrect.fix(word) ?: return null
+        val trimmed = before.dropLast(word.length).trimEnd()
+        val sentenceStart = trimmed.isEmpty() || trimmed.last() in ".!?\n"
+        var fixed = AutoCorrect.fix(word) ?: Spelling.correct(word, sentenceStart) ?: return null
         if (Prefs.smartPunct(this)) fixed = fixed.replace('\'', '\u2019')
         ic.deleteSurroundingText(word.length, 0)
         ic.commitText(fixed, 1)

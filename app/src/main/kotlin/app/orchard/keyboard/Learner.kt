@@ -55,6 +55,9 @@ object Learner {
         }
     }
 
+    @Synchronized
+    fun contains(lowerWord: String) = words.containsKey(lowerWord)
+
     /** Learned words starting with [prefix], most used first. */
     @Synchronized
     fun completions(prefix: String, limit: Int): List<String> =
