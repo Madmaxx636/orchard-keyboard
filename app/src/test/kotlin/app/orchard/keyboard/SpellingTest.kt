@@ -329,4 +329,26 @@ class SpellingTest {
         assertEquals(listOf("definatly", "definitely", "defiantly"), bar("definatly", "this"))
         assertEquals("definitely", AutoCorrect.fix("definatly"))
     }
+
+    // --- learned words list --------------------------------------------------------------------
+
+    @Test
+    fun learnedWordsListSortsByUseAndRemovesOneWordWithItsPairs() {
+        repeat(3) { Learner.learn("zqxfirst", "zqxalpha") }
+        Learner.learn("zqxfirst", "zqxbeta")
+        Learner.learn("zqxbeta", "zqxgamma")
+        val mine = Learner.all().filter { it.word.startsWith("zqx") }
+        assertEquals(listOf("zqxalpha", "zqxbeta", "zqxgamma"), mine.map { it.word })
+        assertEquals(listOf(3, 1, 1), mine.map { it.count })
+        assertTrue("zqxalpha" in Learner.next("zqxfirst", 5))
+
+        Learner.remove("zqxalpha")
+        assertEquals(listOf("zqxbeta", "zqxgamma"), Learner.all().filter { it.word.startsWith("zqx") }.map { it.word })
+        assertTrue("zqxalpha" !in Learner.next("zqxfirst", 5))       // its pairs went with it
+        assertTrue("zqxbeta" in Learner.next("zqxfirst", 5))          // everything else is untouched
+
+        Learner.remove("zqxbeta")
+        Learner.remove("zqxgamma")
+        assertEquals(emptyList<String>(), Learner.all().filter { it.word.startsWith("zqx") }.map { it.word })
+    }
 }

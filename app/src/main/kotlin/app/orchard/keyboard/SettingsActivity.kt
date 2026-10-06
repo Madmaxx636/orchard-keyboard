@@ -1,168 +1,191 @@
 package app.orchard.keyboard
 
-import android.app.Activity
 import android.content.Context
-import android.graphics.Color
+import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
 import android.view.Gravity
-import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
-import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Switch
-import android.widget.TextView
 
-class SettingsActivity : Activity() {
-    private lateinit var status: TextView
+/** The app's Settings screen, laid out like an iOS Settings page and coloured to match the keyboard's theme. */
+class SettingsActivity : ThemedActivity() {
+    private lateinit var scroll: ScrollView
 
-    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        val col = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(24), dp(20), dp(24))
-        }
-
-        col.addView(TextView(this).apply {
-            text = "Orchard Keyboard"
-            textSize = 28f
-            setTextColor(Color.BLACK)
-        })
-        col.addView(TextView(this).apply {
-            setText(R.string.edition_note)
-            textSize = 13f
-            setPadding(0, dp(8), 0, 0)
-        })
-        status = TextView(this).apply {
-            textSize = 15f
-            setPadding(0, dp(8), 0, dp(16))
-        }
-        col.addView(status)
-
-        col.addView(button("1. Enable the keyboard") {
-            startActivity(android.content.Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
-        })
-        col.addView(button("2. Switch to it") {
-            (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
-        })
-
-        col.addView(EditText(this).apply {
-            hint = "3. Tap here to try it out"
+    /** Kept across redraws so what you typed in it survives changing a setting. */
+    private val tryField by lazy {
+        EditText(this).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
             minLines = 3
             gravity = Gravity.TOP
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
-
-        col.addView(heading("Appearance"))
-        col.addView(choice("Theme", "theme", listOf("System", "Light", "Dark"), Prefs.theme(this)))
-        col.addView(choice("Accent color", "accent", listOf("Blue", "Green", "Orange", "Pink", "Purple"), Prefs.accent(this)))
-        col.addView(choice("Keyboard height", "size", listOf("Compact", "Standard", "Tall"), Prefs.size(this)))
-        col.addView(choice("One-handed mode", "one_handed", listOf("Off", "Left hand", "Right hand"), Prefs.oneHanded(this)))
-
-        col.addView(heading("Typing"))
-        col.addView(toggle("Auto-correction (fix words as you finish them)", "auto_correct", Prefs.autoCorrect(this)))
-        col.addView(toggle("Smart punctuation (curly quotes, em-dash)", "smart_punct", Prefs.smartPunct(this)))
-        col.addView(toggle("Auto-capitalization", "auto_cap", Prefs.autoCap(this)))
-        col.addView(toggle("Word suggestions", "suggestions", Prefs.suggestions(this)))
-        col.addView(toggle("Learn from what I type", "learn", Prefs.learn(this)))
-        col.addView(button("Forget learned words") {
-            android.app.AlertDialog.Builder(this)
-                .setTitle("Forget learned words?")
-                .setMessage("This deletes the words and word pairs the keyboard has learned from you.")
-                .setPositiveButton("Forget") { _, _ ->
-                    Learner.clear(this)
-                    android.widget.Toast.makeText(this, "Learned words deleted", android.widget.Toast.LENGTH_SHORT).show()
-                }
-                .setNegativeButton("Cancel", null)
-                .show()
-        })
-        col.addView(toggle("Double space inserts a period", "double_space", Prefs.doubleSpacePeriod(this)))
-
-        col.addView(heading("Spelling"))
-        col.addView(toggle("Fix common misspellings and contractions", "fix_misspellings", Prefs.fixMisspellings(this)))
-        col.addView(toggle("Fix other typos using the word lists", "spell_fix", Prefs.spellFix(this)))
-        col.addView(toggle("Fix wrong words using context (teat to test)", "spell_context", Prefs.spellContext(this)))
-        col.addView(choice("Spelling strength", "spell_strength", listOf("Careful", "Balanced", "Eager"), Prefs.spellStrength(this)))
-        col.addView(toggle("Text shortcuts (e.g. omw)", "shortcuts", Prefs.shortcuts(this)))
-        col.addView(toggle("Leave capitalized words (names) alone", "spell_names", Prefs.spellNames(this)))
-        col.addView(toggle("Show spelling fix in the suggestion bar", "spell_bar", Prefs.spellBar(this)))
-        col.addView(toggle("Also ask the system spell checker", "spell_system", Prefs.spellSystem(this)))
-        col.addView(TextView(this).apply {
-            setText(R.string.system_check_note)
-            textSize = 13f
-            setPadding(0, dp(2), 0, dp(6))
-        })
-        col.addView(TextView(this).apply {
-            text = "Careful: words of 6+ letters, one edit away. Balanced: 5+ letters, two edits for long words. " +
-                "Eager: 4+ letters and bolder fixes. Strength also sets how sure the context fixes must be. " +
-                "Backspace right after a correction always undoes it."
-            textSize = 13f
-            setPadding(0, dp(4), 0, 0)
-        })
-
-        col.addView(heading("Feel"))
-        col.addView(toggle("Haptic feedback", "haptic", Prefs.haptic(this)))
-        col.addView(toggle("Key click sound", "sound", Prefs.sound(this)))
-        col.addView(toggle("Key pop-up preview", "popups", Prefs.popups(this)))
-
-        col.addView(TextView(this).apply {
-            text = "Tips: hold a letter for accents, hold the space bar to move the cursor, hold the emoji key for one-handed mode or to switch keyboards, double-tap shift for caps lock, and say \"omw\" for a shortcut."
-            textSize = 13f
-            setPadding(0, dp(20), 0, 0)
-        })
-
-        setContentView(ScrollView(this).apply { addView(col) })
+            textSize = 17f
+            background = null
+            setPadding(0, 0, 0, 0)
+        }
     }
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Learner.init(this)
+    }
+
+    // Redrawn every time the screen comes back, so the setup status and learned-word count stay current.
     override fun onResume() {
         super.onResume()
+        render()
+    }
+
+    private fun render() {
+        val scrollY = if (::scroll.isInitialized) scroll.scrollY else 0
+        applyTheme()
+        val t = ui.theme
+        scroll = ScrollView(this).apply {
+            setBackgroundColor(t.background)
+            isVerticalScrollBarEnabled = false
+            overScrollMode = ScrollView.OVER_SCROLL_NEVER
+        }
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, 0, ui.dpi(48f))
+        }
+        scroll.addView(col, ViewGroup.LayoutParams(-1, -2))
+
+        col.addView(ui.largeTitle("Orchard Keyboard").apply { setPadding(ui.dpi(20f), ui.dpi(24f), ui.dpi(20f), 0) })
+        col.addView(ui.text(getString(R.string.edition_name), 15f, t.secondary).apply {
+            setPadding(ui.dpi(20f), ui.dpi(2f), ui.dpi(20f), ui.dpi(4f))
+        })
+
+        // --- setup ----------------------------------------------------------------------------
         val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
         val enabled = imm.enabledInputMethodList.any { it.packageName == packageName }
         val current = runCatching {
             Settings.Secure.getString(contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)?.contains(packageName) == true
         }.getOrDefault(false)
-        status.text = when {
-            current -> "Active: Orchard Keyboard is your current keyboard."
-            enabled -> "Enabled, but not selected. Use step 2 to switch to it."
-            else -> "Not enabled yet. Start with step 1."
+        col.addView(ui.header("Setup"))
+        col.addView(
+            ui.group(
+                ui.valueRow("Enable Keyboard", if (enabled) "On" else "Off") {
+                    startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
+                },
+                ui.valueRow("Switch Keyboard", if (current) "Active" else "") { imm.showInputMethodPicker() },
+            ),
+        )
+        col.addView(
+            ui.footer(
+                when {
+                    current -> "Orchard Keyboard is your current keyboard."
+                    enabled -> "Enabled, but not selected. Tap Switch Keyboard to use it."
+                    else -> "Not enabled yet. Tap Enable Keyboard and turn it on."
+                },
+            ),
+        )
+
+        // --- try it ---------------------------------------------------------------------------
+        tryField.setTextColor(t.label)
+        tryField.setHintTextColor(t.secondary)
+        tryField.hint = "Type here to try it out"
+        (tryField.parent as? ViewGroup)?.removeView(tryField)
+        col.addView(ui.header("Try It"))
+        col.addView(ui.group(ui.contentRow(tryField)))
+
+        // --- appearance -----------------------------------------------------------------------
+        col.addView(ui.header("Appearance"))
+        col.addView(
+            ui.group(
+                picker("Theme", "theme", listOf("System", "Light", "Dark"), Prefs.theme(this)),
+                picker("Accent Color", "accent", Accents.names, Prefs.accent(this), dots = Accents.colors.toList()),
+                picker("Keyboard Height", "size", listOf("Compact", "Standard", "Tall"), Prefs.size(this)),
+                picker("One-Handed Mode", "one_handed", listOf("Off", "Left Hand", "Right Hand"), Prefs.oneHanded(this)),
+            ),
+        )
+        col.addView(ui.footer("Theme and accent color apply to the keyboard and to this app."))
+
+        // --- typing ---------------------------------------------------------------------------
+        col.addView(ui.header("Typing"))
+        col.addView(
+            ui.group(
+                toggle("Auto-Correction", "auto_correct", Prefs.autoCorrect(this)),
+                toggle("Smart Punctuation", "smart_punct", Prefs.smartPunct(this)),
+                toggle("Auto-Capitalization", "auto_cap", Prefs.autoCap(this)),
+                toggle("Word Suggestions", "suggestions", Prefs.suggestions(this)),
+                toggle("Double-Space Period", "double_space", Prefs.doubleSpacePeriod(this)),
+                toggle("Learn From What I Type", "learn", Prefs.learn(this)),
+            ),
+        )
+        col.addView(ui.footer("Smart Punctuation turns quotes into curly quotes and two hyphens into a dash."))
+
+        col.addView(
+            ui.group(
+                ui.valueRow("Learned Words", Learner.all().size.toString()) {
+                    startActivity(Intent(this, LearnedWordsActivity::class.java))
+                },
+            ).apply { (layoutParams as LinearLayout.LayoutParams).topMargin = ui.dpi(16f) },
+        )
+        col.addView(ui.footer("Words the keyboard has learned from you. They stay on this phone, and you can remove them one by one."))
+
+        // --- spelling -------------------------------------------------------------------------
+        col.addView(ui.header("Spelling"))
+        col.addView(
+            ui.group(
+                toggle("Fix Common Misspellings", "fix_misspellings", Prefs.fixMisspellings(this)),
+                toggle("Fix Other Typos", "spell_fix", Prefs.spellFix(this)),
+                toggle("Fix Wrong Words Using Context", "spell_context", Prefs.spellContext(this)),
+                picker("Strength", "spell_strength", listOf("Careful", "Balanced", "Eager"), Prefs.spellStrength(this)),
+                toggle("Text Shortcuts", "shortcuts", Prefs.shortcuts(this)),
+                toggle("Leave Names Alone", "spell_names", Prefs.spellNames(this)),
+                toggle("Show Fix in Suggestion Bar", "spell_bar", Prefs.spellBar(this)),
+            ),
+        )
+        col.addView(
+            ui.footer(
+                "Context fixes read the word before: \"a teat\" becomes \"a test\". Careful: words of 6+ letters, one edit away. " +
+                    "Balanced: 5+ letters, two edits for long words. Eager: 4+ letters and bolder fixes. " +
+                    "Backspace right after a correction undoes it.",
+            ),
+        )
+        col.addView(
+            ui.group(toggle("System Spell Checker", "spell_system", Prefs.spellSystem(this)))
+                .apply { (layoutParams as LinearLayout.LayoutParams).topMargin = ui.dpi(16f) },
+        )
+        col.addView(ui.footer(getString(R.string.system_check_note)))
+
+        // --- sounds and haptics ---------------------------------------------------------------
+        col.addView(ui.header("Sounds & Haptics"))
+        col.addView(
+            ui.group(
+                toggle("Key Clicks", "sound", Prefs.sound(this)),
+                picker("Click Sound", "sound_style", listOf("iPhone Style", "Android System"), Prefs.soundStyle(this)),
+                toggle("Haptic Feedback", "haptic", Prefs.haptic(this)),
+                toggle("Key Pop-Ups", "popups", Prefs.popups(this)),
+            ),
+        )
+        col.addView(ui.footer("iPhone Style uses synthesized clicks with a different tone for letters, delete and space."))
+
+        // --- about ----------------------------------------------------------------------------
+        col.addView(ui.header("About"))
+        col.addView(ui.footer(getString(R.string.edition_note)).apply { setPadding(ui.dpi(32f), 0, ui.dpi(32f), 0) })
+        col.addView(
+            ui.footer("Hold a letter for accents, swipe down on a letter for its number, hold space to move the cursor, " +
+                "hold the emoji key for one-handed mode, and double-tap shift for caps lock."),
+        )
+
+        setContentView(scroll)
+        scroll.post { scroll.scrollY = scrollY }
+    }
+
+    private fun toggle(title: String, key: String, current: Boolean) =
+        ui.switchRow(title, current) { Prefs.set(this, key, it) }
+
+    /** A row showing the current choice; tapping it slides up a list. Changing it redraws the screen so colours follow. */
+    private fun picker(title: String, key: String, options: List<String>, current: Int, dots: List<Int>? = null) =
+        ui.valueRow(title, options[current.coerceIn(0, options.size - 1)], dot = dots?.get(current.coerceIn(0, options.size - 1))) {
+            ui.showPicker(title, options, current, dots) { i ->
+                Prefs.set(this, key, i)
+                render()
+            }
         }
-    }
-
-    private fun heading(label: String) = TextView(this).apply {
-        text = label
-        textSize = 18f
-        setTextColor(Color.BLACK)
-        setPadding(0, dp(24), 0, dp(4))
-    }
-
-    /** A button that cycles through [options] and stores the index. */
-    private fun choice(label: String, key: String, options: List<String>, initial: Int) = Button(this).apply {
-        var index = initial.coerceIn(0, options.size - 1)
-        isAllCaps = false
-        text = "$label: ${options[index]}"
-        setOnClickListener {
-            index = (index + 1) % options.size
-            Prefs.set(this@SettingsActivity, key, index)
-            text = "$label: ${options[index]}"
-        }
-    }
-
-    private fun button(label: String, onClick: () -> Unit) = Button(this).apply {
-        text = label
-        isAllCaps = false
-        setOnClickListener { onClick() }
-    }
-
-    private fun toggle(label: String, key: String, initial: Boolean) = Switch(this).apply {
-        text = label
-        textSize = 16f
-        isChecked = initial
-        setPadding(0, dp(8), 0, dp(8))
-        setOnCheckedChangeListener { _: View, checked: Boolean -> Prefs.set(this@SettingsActivity, key, checked) }
-    }
 }

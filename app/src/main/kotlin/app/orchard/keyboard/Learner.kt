@@ -72,6 +72,25 @@ object Learner {
             .take(limit)
             .map { it.form }
 
+    /** A word the keyboard has learned, and how many times you have typed it. */
+    data class LearnedWord(val word: String, val count: Int)
+
+    /** Everything learned, most used first (ties alphabetical). */
+    @Synchronized
+    fun all(): List<LearnedWord> =
+        words.values.map { LearnedWord(it.form, it.count) }.sortedWith(compareBy({ -it.count }, { it.word.lowercase() }))
+
+    /** Forgets one word, and every pair it appears in. Saved straight away. */
+    @Synchronized
+    fun remove(lowerWord: String) {
+        words.remove(lowerWord)
+        pairs.remove(lowerWord)
+        pairs.values.forEach { it.remove(lowerWord) }
+        pairs.entries.removeAll { it.value.isEmpty() }
+        pending++
+        saveLocked()
+    }
+
     /** Words you usually type after [prev], most used first. */
     @Synchronized
     fun next(prev: String, limit: Int): List<String> {

@@ -78,13 +78,11 @@ class KeyboardView(context: Context) : View(context) {
     private var themePref = 0
     private var accent = 0xFF007AFF.toInt()
 
-    private val accents = intArrayOf(0xFF007AFF.toInt(), 0xFF34C759.toInt(), 0xFFFF9500.toInt(), 0xFFFF2D55.toInt(), 0xFFAF52DE.toInt())
-
     fun applyPrefs() {
         oneHanded = Prefs.oneHanded(context)
         sizeScale = when (Prefs.size(context)) { 0 -> 0.88f; 2 -> 1.12f; else -> 1f }
         themePref = Prefs.theme(context)
-        accent = accents[Prefs.accent(context).coerceIn(0, accents.size - 1)]
+        accent = Accents.color(Prefs.accent(context))
         requestLayout()
         rebuild()
     }
@@ -104,6 +102,8 @@ class KeyboardView(context: Context) : View(context) {
     private var sugH = dp(44f)
     private val radius = dp(5.5f)
     private val vacant = RectF()
+    private var barLeft = 0f
+    private var barRight = 0f
 
     private var rows: List<List<Key>> = Layouts.build(Layer.LETTERS)
 
@@ -145,8 +145,12 @@ class KeyboardView(context: Context) : View(context) {
         val w = if (oneHanded != 0) full * 0.82f else full
         val xOff = if (oneHanded == 2) full - w else 0f
         vacant.setEmpty()
-        if (oneHanded == 1) vacant.set(w, sugH, full, height.toFloat())
-        if (oneHanded == 2) vacant.set(0f, sugH, xOff, height.toFloat())
+        // The empty side takes the full height, and the suggestion bar and mic stay in the keyboard's column,
+        // so everything is within thumb reach.
+        if (oneHanded == 1) vacant.set(w, 0f, full, height.toFloat())
+        if (oneHanded == 2) vacant.set(0f, 0f, xOff, height.toFloat())
+        barLeft = xOff
+        barRight = xOff + w
 
         val usable = w - 2 * padSide
         val unit = (usable - 9 * gapH) / 10f
@@ -258,7 +262,7 @@ class KeyboardView(context: Context) : View(context) {
         lastY = y
         downY = y
         if (y < sugH) {
-            if (showMic && x >= width - micW) micDown = true else sugDown = slotAt(x)
+            if (showMic && x >= barRight - micW) micDown = true else sugDown = slotAt(x)
             return
         }
         val k = keyAt(x, y) ?: return
@@ -330,7 +334,7 @@ class KeyboardView(context: Context) : View(context) {
             sugDown >= 0 -> {
                 if (fire && slotAt(lastX) == sugDown && lastY < sugH) listener?.onSuggestion(sugDown)
             }
-            micDown -> if (fire && lastY < sugH && lastX >= width - micW) listener?.onMic()
+            micDown -> if (fire && lastY < sugH && lastX >= barRight - micW) listener?.onMic()
             trackpad -> {}
             fire && flick && k != null -> listener?.onText(Layouts.flicks.getValue(k.label))
             accentKey != null -> if (fire) {
@@ -418,21 +422,33 @@ class KeyboardView(context: Context) : View(context) {
             performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING)
         }
         if (Prefs.sound(c)) {
-            val am = c.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            am.playSoundEffect(
-                when (k?.type) {
-                    KeyType.SPACE -> AudioManager.FX_KEYPRESS_SPACEBAR
-                    KeyType.DELETE -> AudioManager.FX_KEYPRESS_DELETE
-                    KeyType.RETURN -> AudioManager.FX_KEYPRESS_RETURN
-                    else -> AudioManager.FX_KEYPRESS_STANDARD
-                },
-            )
+            if (Prefs.soundStyle(c) == 0) {
+                KeySounds.play(
+                    c,
+                    when (k?.type) {
+                        KeyType.DELETE -> KeySounds.Kind.DELETE
+                        KeyType.SPACE, KeyType.RETURN, KeyType.SHIFT, KeyType.MODE_NUM, KeyType.MODE_SYM, KeyType.MODE_ABC,
+                        KeyType.EMOJI -> KeySounds.Kind.MODIFIER
+                        else -> KeySounds.Kind.LETTER
+                    },
+                )
+            } else {
+                val am = c.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                am.playSoundEffect(
+                    when (k?.type) {
+                        KeyType.SPACE -> AudioManager.FX_KEYPRESS_SPACEBAR
+                        KeyType.DELETE -> AudioManager.FX_KEYPRESS_DELETE
+                        KeyType.RETURN -> AudioManager.FX_KEYPRESS_RETURN
+                        else -> AudioManager.FX_KEYPRESS_STANDARD
+                    },
+                )
+            }
         }
     }
 
     private val micW get() = dp(52f)
-    private fun barWidth() = if (showMic) width - micW else width.toFloat()
-    private fun slotAt(x: Float) = (x / (barWidth() / 3f)).toInt().coerceIn(0, 2)
+    private fun barWidth() = (barRight - barLeft) - (if (showMic) micW else 0f)
+    private fun slotAt(x: Float) = ((x - barLeft) / (barWidth() / 3f)).toInt().coerceIn(0, 2)
 
     /** Nearest key to a touch, so taps that land in the gaps still resolve like they do on iOS. */
     private fun keyAt(x: Float, y: Float): Key? {
@@ -637,16 +653,16 @@ class KeyboardView(context: Context) : View(context) {
     }
 
     private fun drawSuggestions(c: Canvas, col: Colors) {
-        if (showMic) drawMicIcon(c, width - micW / 2, sugH / 2, col.text)
+        if (showMic) drawMicIcon(c, barRight - micW / 2, sugH / 2, col.text)
         if (suggestions.isEmpty()) return
         val slot = barWidth() / 3f
         suggestions.forEachIndexed { i, s ->
             if (s.isNotEmpty()) {
-                drawCentered(c, s, slot * i + slot / 2, sugH / 2, sp(17f), col.text, bold = i == 1 && suggestions[0].startsWith("\""))
+                drawCentered(c, s, barLeft + slot * i + slot / 2, sugH / 2, sp(17f), col.text, bold = i == 1 && suggestions[0].startsWith("\""))
             }
             if (i > 0) {
                 fill.color = col.divider
-                c.drawRect(slot * i - 0.5f, sugH * 0.2f, slot * i + 0.5f, sugH * 0.8f, fill)
+                c.drawRect(barLeft + slot * i - 0.5f, sugH * 0.2f, barLeft + slot * i + 0.5f, sugH * 0.8f, fill)
             }
         }
     }

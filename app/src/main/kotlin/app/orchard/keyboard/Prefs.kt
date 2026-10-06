@@ -28,6 +28,8 @@ object Prefs {
     /** 0 = follow system, 1 = light, 2 = dark. */
     fun theme(c: Context) = sp(c).getInt("theme", 0)
     /** 0 = compact, 1 = standard, 2 = tall. */
+    /** 0 = iPhone-style synthesized clicks, 1 = the system's own key click. */
+    fun soundStyle(c: Context) = sp(c).getInt("sound_style", 0)
     fun size(c: Context) = sp(c).getInt("size", 1)
     /** 0 = off, 1 = keyboard hugs the left edge, 2 = hugs the right edge. */
     fun oneHanded(c: Context) = sp(c).getInt("one_handed", 0)

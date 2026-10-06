@@ -32,6 +32,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
     override fun onCreate() {
         super.onCreate()
         WordLists.init(this)
+        if (Prefs.sound(this) && Prefs.soundStyle(this) == 0) KeySounds.prepare(this)
         Learner.init(this)
         Speller.onResult = { refreshSuggestions() }
         SpellConfig.load(this)
@@ -52,6 +53,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
     }
 
     override fun onDestroy() {
+        KeySounds.release()
         getSharedPreferences("prefs", MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(prefListener)
         Speller.onResult = null
         Speller.shutdown()
