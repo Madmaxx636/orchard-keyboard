@@ -15,6 +15,14 @@ With the switch on, each word you type is also given to Android's system spell c
 on the phone's setting (Settings > System > Languages > Spell checker); it is a separate app and handles words its own way.
 Neither edition requests the INTERNET permission.
 
+### Release builds
+`./gradlew assembleOfflineRelease assembleGoogleRelease` produces signed, shrunk APKs in `app/build/outputs/apk/*/release/`.
+Signing reads a private key from `~/.orchard-keyboard/keystore.properties` (or the file named by `ORCHARD_KEYSTORE_PROPERTIES`);
+the key and its password are never in the repository, and without them the release APKs come out unsigned.
+**Back up `~/.orchard-keyboard/`: an installed app can only be updated by an APK signed with the same key.**
+To try a release build beside an installed one, add `-PtestIdSuffix=.rc` so it installs as a separate app.
+A release APK cannot replace a debug-signed install of the same app, so uninstall the debug one first (this clears its settings).
+
 The editions have different application ids, so both can be installed side by side.
 
 ## Word lists

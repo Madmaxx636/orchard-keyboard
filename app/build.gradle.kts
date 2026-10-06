@@ -1,5 +1,15 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
+}
+
+// Release signing: the key lives outside the project (default ~/.orchard-keystore/keystore.properties, or the file named
+// by the ORCHARD_KEYSTORE_PROPERTIES environment variable) and is never committed. Without it, release builds are unsigned.
+val keystoreProps = Properties().apply {
+    val file = System.getenv("ORCHARD_KEYSTORE_PROPERTIES")?.let { File(it) }
+        ?: File(System.getProperty("user.home"), ".orchard-keystore/keystore.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
 }
 
 android {
@@ -16,6 +26,28 @@ android {
 
     buildFeatures {
         resValues = true
+    }
+
+    signingConfigs {
+        if (keystoreProps.containsKey("storeFile")) {
+            create("release") {
+                storeFile = File(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfigs.findByName("release")?.let { signingConfig = it }
+            // For trying a release build next to the installed one: -PtestIdSuffix=.rc installs it as a separate app.
+            (project.findProperty("testIdSuffix") as String?)?.let { applicationIdSuffix = it }
+        }
     }
 
     flavorDimensions += "edition"
