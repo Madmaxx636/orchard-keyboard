@@ -30,12 +30,17 @@ object Prefs {
     /** 0 = compact, 1 = standard, 2 = tall. */
     /** 0 = iPhone-style synthesized clicks, 1 = the system's own key click. */
     fun soundStyle(c: Context) = sp(c).getInt("sound_style", 0)
+    // Defaults for the iPhone-style clicks, chosen by ear: Soft, full volume, pitched up 29%.
+    const val DEFAULT_SOUND_TONE = 1        // 0 Classic, 1 Soft, 2 Crisp, 3 Deep
+    const val DEFAULT_SOUND_VOLUME = 100    // 0 to 100
+    const val DEFAULT_SOUND_PITCH = 29      // percent, -30 to +30
+
     /** Which character the clicks have: 0 Classic, 1 Soft, 2 Crisp, 3 Deep. */
-    fun soundTone(c: Context) = sp(c).getInt("sound_tone", 0)
+    fun soundTone(c: Context) = sp(c).getInt("sound_tone", DEFAULT_SOUND_TONE)
     /** Click volume, 0 to 100. */
-    fun soundVolume(c: Context) = sp(c).getInt("sound_volume", 80)
+    fun soundVolume(c: Context) = sp(c).getInt("sound_volume", DEFAULT_SOUND_VOLUME)
     /** Click pitch shift in percent, -30 to +30. */
-    fun soundPitch(c: Context) = sp(c).getInt("sound_pitch", 0)
+    fun soundPitch(c: Context) = sp(c).getInt("sound_pitch", DEFAULT_SOUND_PITCH)
     fun size(c: Context) = sp(c).getInt("size", 1)
     /** 0 = off, 1 = keyboard hugs the left edge, 2 = hugs the right edge. */
     fun oneHanded(c: Context) = sp(c).getInt("one_handed", 0)

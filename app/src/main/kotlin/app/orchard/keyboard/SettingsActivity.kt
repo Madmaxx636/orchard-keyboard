@@ -186,7 +186,7 @@ class SettingsActivity : ThemedActivity() {
         col.addView(
             ui.footer(
                 "iPhone Style uses synthesized clicks with a different tone for letters, delete and space. " +
-                    "Classic is the default; Soft and Deep are rounder, Crisp is sharper. Letting go of a slider plays a sample.",
+                    "Soft is the default; Classic is the original click, Deep is lower, Crisp is sharper. Letting go of a slider plays a sample.",
             ),
         )
 

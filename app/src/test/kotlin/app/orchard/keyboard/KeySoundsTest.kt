@@ -99,4 +99,13 @@ class KeySoundsTest {
         assertArrayEquals(KeySounds.synth(KeySounds.Kind.LETTER), KeySounds.synth(KeySounds.Kind.LETTER, KeySounds.Tone.CLASSIC))
         assertEquals(KeySounds.Tone.CLASSIC, KeySounds.Tone.entries[0])
     }
+
+    @Test
+    fun shippedDefaultsAreSoftFullVolumePlus29() {
+        assertEquals(KeySounds.Tone.SOFT, KeySounds.Tone.entries[Prefs.DEFAULT_SOUND_TONE])
+        assertEquals(100, Prefs.DEFAULT_SOUND_VOLUME)
+        assertEquals(29, Prefs.DEFAULT_SOUND_PITCH)
+        assertTrue(Prefs.DEFAULT_SOUND_PITCH in -30..30)                      // inside the slider's range
+        assertTrue(1f + Prefs.DEFAULT_SOUND_PITCH / 100f in 0.5f..2f)         // and a legal playback rate
+    }
 }
