@@ -1,0 +1,71 @@
+package app.orchard.keyboard
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.view.textservice.SentenceSuggestionsInfo
+import android.view.textservice.SpellCheckerSession
+import android.view.textservice.SuggestionsInfo
+import android.view.textservice.TextInfo
+import android.view.textservice.TextServicesManager
+
+/**
+ * Google edition: asks Android's system spell checker about the word being typed.
+ *
+ * The answer arrives asynchronously, so each word is requested while it is being typed and the result cached;
+ * by the time the word is finished, [lookup] can answer straight away. If the system has no spell checker
+ * enabled, nothing is ever cached and the keyboard falls back to its own lists.
+ */
+object Speller {
+    var onResult: (() -> Unit)? = null
+
+    private val main = Handler(Looper.getMainLooper())
+    private var session: SpellCheckerSession? = null
+    private val cache = HashMap<String, String>()          // lowercase word -> best suggestion ("" = looks fine)
+    private val pending = HashMap<Int, String>()            // request cookie -> lowercase word
+    private var nextCookie = 1
+
+    private val listener = object : SpellCheckerSession.SpellCheckerSessionListener {
+        override fun onGetSuggestions(results: Array<SuggestionsInfo>?) {}
+
+        override fun onGetSentenceSuggestions(results: Array<SentenceSuggestionsInfo>?) {
+            var changed = false
+            for (sentence in results.orEmpty()) {
+                for (i in 0 until sentence.suggestionsCount) {
+                    val info = sentence.getSuggestionsInfoAt(i)
+                    val word = pending.remove(info.cookie) ?: pending.values.singleOrNull() ?: continue
+                    val typo = info.suggestionsAttributes and SuggestionsInfo.RESULT_ATTR_LOOKS_LIKE_TYPO != 0
+                    cache[word] = if (typo && info.suggestionsCount > 0) info.getSuggestionAt(0) else ""
+                    changed = true
+                }
+            }
+            if (changed) main.post { onResult?.invoke() }
+        }
+    }
+
+    fun init(context: Context) {
+        if (session != null) return
+        val tsm = context.getSystemService(TextServicesManager::class.java) ?: return
+        session = tsm.newSpellCheckerSession(null, null, listener, true)
+    }
+
+    fun request(word: String) {
+        val s = session ?: return
+        val lower = word.lowercase()
+        if (cache.containsKey(lower) || pending.containsValue(lower)) return
+        if (cache.size > 500) cache.clear()
+        val cookie = nextCookie++
+        pending[cookie] = lower
+        @Suppress("DEPRECATION")
+        s.getSentenceSuggestions(arrayOf(TextInfo(word, cookie, 0)), 3)
+    }
+
+    /** The system checker's top suggestion for [word], if it flagged it as a typo and we have already asked. */
+    fun lookup(word: String): String? = cache[word.lowercase()]?.takeIf { it.isNotEmpty() }
+
+    fun shutdown() {
+        session?.close()
+        session = null
+        pending.clear()
+    }
+}

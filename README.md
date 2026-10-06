@@ -4,7 +4,14 @@ An Android keyboard modelled on the iPhone keyboard: custom-drawn keys, key pop-
 flick-down numbers and symbols, emoji panel, auto-correction with undo, smart punctuation, one-handed mode,
 space-bar trackpad and light/dark themes.
 
-Build: `./gradlew assembleDebug` (needs an Android SDK with platform 34; set `sdk.dir` in `local.properties`).
+Build (needs an Android SDK with platform 34; set `sdk.dir` in `local.properties`):
+
+- `./gradlew assembleOfflineDebug` - **Offline edition**: only the word lists bundled in the app.
+- `./gradlew assembleGoogleDebug` - **Google edition**: the same, plus it asks Android's system spell checker about each word
+  (`Speller.kt` in `src/google`). Which checker that is depends on the phone's setting
+  (Settings > System > Languages > Spell checker); neither edition requests the INTERNET permission.
+
+The editions have different application ids, so both can be installed side by side.
 
 ## Word list
 `app/src/main/assets/words.txt` is the 20,000 most common English words in frequency order, taken from the

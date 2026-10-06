@@ -47,6 +47,13 @@ object Spelling {
         if (capitalized && !allowCapital) return null               // mid-sentence capital: probably a name
         if (isKnown(lower)) return null
 
+        // The system spell checker (Google edition only) may know fixes our own lists cannot, e.g. "definatly".
+        Speller.lookup(word)?.let { s ->
+            val ok = s.isNotEmpty() && s.none { it.isWhitespace() } && s[0].lowercaseChar() == lower[0] &&
+                kotlin.math.abs(s.length - word.length) <= 3
+            if (ok) return if (capitalized) s.replaceFirstChar { it.uppercase() } else s
+        }
+
         // Typos rarely change the first letter, and requiring it keeps false positives down.
         val best = edits(lower)
             .filter { it[0] == lower[0] }

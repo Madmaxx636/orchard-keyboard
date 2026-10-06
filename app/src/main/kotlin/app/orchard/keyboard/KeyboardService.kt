@@ -34,6 +34,8 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
         Suggestions.init(this)
         Learner.init(this)
         Spelling.init(this)
+        Speller.init(this)
+        Speller.onResult = { refreshSuggestions() }
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
@@ -42,6 +44,8 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
     }
 
     override fun onDestroy() {
+        Speller.onResult = null
+        Speller.shutdown()
         Learner.save()
         super.onDestroy()
     }
@@ -288,6 +292,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
             val before = currentInputConnection?.getTextBeforeCursor(40, 0)?.toString().orEmpty()
             currentWord = before.takeLastWhile(::isWordChar)
             prevWord = previousWord(before.dropLast(currentWord.length))
+            if (currentWord.length >= 3) Speller.request(currentWord)
             suggestions = Suggestions.forWord(currentWord, prevWord)
         }
         kv.suggestions = suggestions.map { it.label }

@@ -33,6 +33,11 @@ class SettingsActivity : Activity() {
             textSize = 28f
             setTextColor(Color.BLACK)
         })
+        col.addView(TextView(this).apply {
+            setText(R.string.edition_note)
+            textSize = 13f
+            setPadding(0, dp(8), 0, 0)
+        })
         status = TextView(this).apply {
             textSize = 15f
             setPadding(0, dp(8), 0, dp(16))
