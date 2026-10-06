@@ -17,9 +17,9 @@ Neither edition requests the INTERNET permission.
 
 ### Release builds
 `./gradlew assembleOfflineRelease assembleGoogleRelease` produces signed, shrunk APKs in `app/build/outputs/apk/*/release/`.
-Signing reads a private key from `~/.orchard-keyboard/keystore.properties` (or the file named by `ORCHARD_KEYSTORE_PROPERTIES`);
+Signing reads a private key from `~/.orchard-keystore/keystore.properties` (or the file named by `ORCHARD_KEYSTORE_PROPERTIES`);
 the key and its password are never in the repository, and without them the release APKs come out unsigned.
-**Back up `~/.orchard-keyboard/`: an installed app can only be updated by an APK signed with the same key.**
+**Back up `~/.orchard-keystore/`: an installed app can only be updated by an APK signed with the same key.**
 To try a release build beside an installed one, add `-PtestIdSuffix=.rc` so it installs as a separate app.
 A release APK cannot replace a debug-signed install of the same app, so uninstall the debug one first (this clears its settings).
 
