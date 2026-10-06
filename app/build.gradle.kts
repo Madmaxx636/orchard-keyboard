@@ -24,7 +24,7 @@ android {
         create("offline") {
             dimension = "edition"
             applicationIdSuffix = ".offline"
-            resValue("string", "app_name", "Orchard Keyboard (Offline)")
+            resValue("string", "app_name", "Orchard")
             resValue("string", "edition_name", "Offline edition")
             resValue("bool", "spell_system_default", "false")
             resValue(
@@ -41,7 +41,7 @@ android {
         create("google") {
             dimension = "edition"
             applicationIdSuffix = ".google"
-            resValue("string", "app_name", "Orchard Keyboard (Google)")
+            resValue("string", "app_name", "Orchard G")
             resValue("string", "edition_name", "Google edition")
             resValue("bool", "spell_system_default", "true")
             resValue(
