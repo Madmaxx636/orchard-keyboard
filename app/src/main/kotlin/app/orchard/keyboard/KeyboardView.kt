@@ -114,9 +114,13 @@ class KeyboardView(context: Context) : View(context) {
         sugH = dp(if (land) 36f else 44f)
     }
 
+    // Held in a field because SharedPreferences only keeps a weak reference to its listeners.
+    private val prefListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> applyPrefs() }
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         applyPrefs()
+        context.getSharedPreferences("prefs", Context.MODE_PRIVATE).registerOnSharedPreferenceChangeListener(prefListener)
     }
 
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
@@ -629,7 +633,7 @@ class KeyboardView(context: Context) : View(context) {
         if (isPressed && k.type == KeyType.CHAR && Prefs.popups(context)) return  // pop-up draws it
 
         val shiftLit = k.type == KeyType.SHIFT && shift != Shift.OFF
-        val isReturnBlue = k.type == KeyType.RETURN && returnBlue
+        val isReturnBlue = k.type == KeyType.RETURN
         var bg = when {
             trackpad -> col.special
             isReturnBlue -> if (isPressed) darker(accent) else accent
@@ -770,6 +774,7 @@ class KeyboardView(context: Context) : View(context) {
     }
 
     override fun onDetachedFromWindow() {
+        context.getSharedPreferences("prefs", Context.MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(prefListener)
         handler.removeCallbacksAndMessages(null)
         super.onDetachedFromWindow()
     }
