@@ -31,9 +31,8 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
 
     override fun onCreate() {
         super.onCreate()
-        Suggestions.init(this)
+        WordLists.init(this)
         Learner.init(this)
-        Spelling.init(this)
         Speller.init(this)
         Speller.onResult = { refreshSuggestions() }
     }

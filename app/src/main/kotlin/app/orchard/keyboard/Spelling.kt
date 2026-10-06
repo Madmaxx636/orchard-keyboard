@@ -1,44 +1,23 @@
 package app.orchard.keyboard
 
-import android.content.Context
-
 /**
  * Fixes misspellings that are one edit away from a common word.
  *
- * Words are only changed when they are not in the big dictionary (assets/dictionary.txt) and not something the
- * user has taught the keyboard; the replacement is the most frequent word in assets/words.txt one edit away.
+ * Words are only changed when they are not in the big dictionary and not something the user has taught the
+ * keyboard; the replacement is the most frequent common word one edit away.
  */
 object Spelling {
     private const val MIN_LENGTH = 5
     private const val MAX_LENGTH = 20
 
-    @Volatile private var rank: Map<String, Int> = emptyMap()
-    @Volatile private var known: Set<String> = emptySet()
-
-    /** Loads both lists once, off the main thread. Nothing is corrected until it has finished. */
-    fun init(context: Context) {
-        if (known.isNotEmpty()) return
-        val app = context.applicationContext
-        Thread {
-            val r = HashMap<String, Int>()
-            app.assets.open("words.txt").bufferedReader().useLines { lines ->
-                lines.forEachIndexed { i, w -> r.putIfAbsent(w.trim(), i) }
-            }
-            val k = HashSet<String>(100_000)
-            app.assets.open("dictionary.txt").bufferedReader().useLines { lines -> lines.forEach { k.add(it.trim()) } }
-            rank = r
-            known = k   // assigned last: its being non-empty is the "ready" signal
-        }.start()
-    }
-
-    private fun isKnown(lower: String) = lower in known || lower in rank || Learner.contains(lower)
+    private fun isKnown(lower: String) = WordLists.contains(lower) || Learner.contains(lower)
 
     /**
      * The corrected spelling of [word], or null to leave it alone.
      * [allowCapital] says whether a leading capital may be ordinary (sentence start) rather than a name.
      */
     fun correct(word: String, allowCapital: Boolean): String? {
-        if (known.isEmpty()) return null
+        if (!WordLists.ready) return null
         if (word.length !in MIN_LENGTH..MAX_LENGTH) return null
         val lower = word.lowercase()
         if (!lower.all { it in 'a'..'z' }) return null              // apostrophes, accents, digits
@@ -57,7 +36,7 @@ object Spelling {
         // Typos rarely change the first letter, and requiring it keeps false positives down.
         val best = edits(lower)
             .filter { it[0] == lower[0] }
-            .mapNotNull { c -> rank[c]?.let { c to it } }
+            .mapNotNull { c -> WordLists.rank(c)?.let { c to it } }
             .minByOrNull { it.second }
             ?.first ?: return null
         return if (capitalized) best.replaceFirstChar { it.uppercase() } else best

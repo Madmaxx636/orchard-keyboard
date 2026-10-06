@@ -13,9 +13,24 @@ Build (needs an Android SDK with platform 34; set `sdk.dir` in `local.properties
 
 The editions have different application ids, so both can be installed side by side.
 
-## Word list
-`app/src/main/assets/words.txt` is the 20,000 most common English words in frequency order, taken from the
-[google-10000-english](https://github.com/first20hours/google-10000-english) project (`20k.txt`). It drives the suggestion bar.
+## Word lists
+Built from three sources by a one-off script (not shipped; the results are the two files in `app/src/main/assets/`):
+
+- `words_alpha.txt` from [dwyl/english-words](https://github.com/dwyl/english-words) (Unlicense / public domain), about 370,000 words.
+- Debian's `wamerican` and `wbritish` lists (`/usr/share/dict`), built from [SCOWL](http://wordlist.aspell.net/).
+- The word *ranking* (not the counts) from Peter Norvig's [`count_1w.txt`](https://norvig.com/ngrams/), derived from the Google Web
+  Trillion Word Corpus. Norvig's page licenses his code under MIT; it does not state a separate license for the data files, so
+  check before redistributing this app.
+
+What the app ships:
+
+- `words.txt`: about 97,000 real words, most frequent first. Drives completions; the commonest 50,000 also rank typo fixes.
+  Only words that appear in the real-word lists are included, which keeps the web corpus's spam and junk out of suggestions.
+  Suggestions are not otherwise filtered for offensive words.
+- `dictionary.txt`: about 375,000 words, sorted, used only to decide what counts as a real word. It also includes about 2,600
+  frequent web words that are not in the real-word lists (brands, slang), so they are not "corrected". Frequent web
+  misspellings ("definately") are deliberately left out so they can be corrected. Loaded as one byte array and binary-searched
+  (`WordLists.kt`), tested in `WordListsTest`.
 
 ## Learning
 The keyboard learns the words you type and which word usually follows which (`Learner.kt`). Learned words rank first in
@@ -25,9 +40,6 @@ off, or delete it, from the app's settings ("Learn from what I type" / "Forget l
 
 ## Spelling correction
 `Spelling.kt` fixes words that are one edit away from a common word (same first letter, most frequent candidate wins).
-It only touches words of 5+ letters that are not in `app/src/main/assets/dictionary.txt` and not learned by the user, and it
+It only touches words of 5+ letters that are not in the dictionary and not learned by the user, and it
 leaves capitalised mid-sentence words (names) and ALL-CAPS words alone. Backspace right after a correction undoes it and the
 word is left alone for the rest of the session.
-
-`dictionary.txt` is the lowercase words of Debian's `wamerican` package (`/usr/share/dict/american-english`), built from the
-[SCOWL](http://wordlist.aspell.net/) word lists. It is used only to decide what counts as a real word.

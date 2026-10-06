@@ -1,29 +1,9 @@
 package app.orchard.keyboard
 
-import android.content.Context
-
 data class Suggestion(val label: String, val text: String)
 
-/**
- * Prefix completion from a bundled list of the 20,000 most common English words, most frequent first
- * (assets/words.txt, from the google-10000-english project).
- */
+/** Prefix completion from the bundled frequency-ordered word list, plus what the user has typed ([Learner]). */
 object Suggestions {
-    @Volatile private var words: List<String> = emptyList()
-
-    /** Loads the word list once, off the main thread. Until it finishes, only the literal word is offered. */
-    fun init(context: Context) {
-        if (words.isNotEmpty()) return
-        val app = context.applicationContext
-        Thread {
-            words = app.assets.open("words.txt").bufferedReader().useLines { lines ->
-                lines.map { it.trim() }
-                    .filter { it.length > 1 || it == "a" || it == "i" }
-                    .toList()
-            }
-        }.start()
-    }
-
     fun forWord(word: String, prev: String): List<Suggestion> {
         if (word.isEmpty()) {
             val defaults = listOf("I", "The", "I'm")
@@ -33,7 +13,7 @@ object Suggestions {
                 .map { Suggestion(it, it) }
         }
         val lower = word.lowercase()
-        val base = words.asSequence()
+        val base = WordLists.frequent.asSequence()
             .filter { it.length > lower.length && it.startsWith(lower, ignoreCase = true) }
             .take(2)
             .toList()
