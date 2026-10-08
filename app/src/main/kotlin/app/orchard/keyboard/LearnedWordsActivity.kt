@@ -81,6 +81,7 @@ class LearnedWordsActivity : ThemedActivity() {
             setTextColor(t.label)
             textSize = 17f
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            typeface = Fonts.get(this@LearnedWordsActivity, 400, 17f)
             maxLines = 1
             setSingleLine()
             background = GradientDrawable().apply { setColor(t.searchFill); cornerRadius = ui.dp(10f) }

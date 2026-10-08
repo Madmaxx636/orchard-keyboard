@@ -183,9 +183,6 @@ class KeyboardView(context: Context) : View(context) {
         return look.style(dark)
     }
 
-    private val typefaces = HashMap<String, Typeface>()
-    private fun face(family: String) = typefaces.getOrPut(family) { Typeface.create(family, Typeface.NORMAL) }
-
     /** Fills [r] with a flat colour, or a top-to-bottom gradient when [bottom] is given. */
     private fun shade(c: Canvas, r: RectF, top: Int, bottom: Int?, radius: Float) {
         if (bottom != null) {
@@ -634,11 +631,13 @@ class KeyboardView(context: Context) : View(context) {
     }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
 
+    /** [family] is a look's lettering ("sans-serif-light" and so on); null means ordinary text, bold if [bold]. */
     private fun drawCentered(c: Canvas, text: String, cx: Float, cy: Float, size: Float, color: Int, bold: Boolean = false, family: String? = null) {
-        textPaint.typeface = if (family != null) face(family) else Typeface.DEFAULT
+        val weight = if (family != null) Fonts.weightFor(family) else if (bold) 600 else 400
+        textPaint.typeface = Fonts.get(context, weight, size / resources.displayMetrics.scaledDensity)
         textPaint.textSize = size
         textPaint.color = color
-        textPaint.isFakeBoldText = bold
+        textPaint.isFakeBoldText = bold && !Prefs.useInter(context)       // Inter has a real bold; the system font needs faking
         val y = cy - (textPaint.ascent() + textPaint.descent()) / 2
         c.drawText(text, cx, y, textPaint)
     }
@@ -686,6 +685,7 @@ class KeyboardView(context: Context) : View(context) {
 
     /** [text] cut short with an ellipsis so it fits [maxWidth] at the suggestion bar's text size. */
     private fun fitToWidth(text: String, maxWidth: Float): String {
+        textPaint.typeface = Fonts.get(context, 400, 17f)
         textPaint.textSize = sp(17f)
         if (textPaint.measureText(text) <= maxWidth) return text
         var end = text.length
@@ -699,9 +699,6 @@ class KeyboardView(context: Context) : View(context) {
         val slot = barWidth() / 3f
         suggestions.forEachIndexed { i, s ->
             if (s.isNotEmpty()) {
-                textPaint.typeface = Typeface.DEFAULT
-                textPaint.textSize = sp(17f)
-                textPaint.isFakeBoldText = false
                 drawCentered(c, fitToWidth(s, slot - dp(16f)), barLeft + slot * i + slot / 2, sugH / 2, sp(17f), col.onBg, bold = i == 1 && suggestions[0].startsWith("\""))
             }
             if (i > 0) {

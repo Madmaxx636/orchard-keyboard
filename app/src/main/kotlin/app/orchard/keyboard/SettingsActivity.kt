@@ -28,6 +28,7 @@ class SettingsActivity : ThemedActivity() {
         }
     }
 
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Learner.init(this)
@@ -85,6 +86,7 @@ class SettingsActivity : ThemedActivity() {
         )
 
         // --- try it ---------------------------------------------------------------------------
+        tryField.typeface = Fonts.get(this, 400, 17f)
         tryField.setTextColor(t.label)
         tryField.setHintTextColor(t.secondary)
         tryField.hint = "Type here to try it out"
@@ -100,13 +102,15 @@ class SettingsActivity : ThemedActivity() {
                 picker("Theme", "theme", listOf("System", "Light", "Dark"), Prefs.theme(this)),
                 picker("Accent Color", "accent", Accents.names, Prefs.accent(this), dots = Accents.colors.toList()),
                 picker("Keyboard Height", "size", listOf("Compact", "Standard", "Tall"), Prefs.size(this)),
+                ui.switchRow("Inter Font", Prefs.useInter(this)) { Prefs.set(this, "use_inter", it); render() },
                 picker("One-Handed Mode", "one_handed", listOf("Off", "Left Hand", "Right Hand"), Prefs.oneHanded(this)),
             ),
         )
         col.addView(
             ui.footer(
                 "Look restyles the keyboard to an era of the iPhone: " + Look.entries.joinToString("; ") { "${it.label} (${it.years})" } +
-                    ". Theme and accent color apply to the keyboard and to this app. For the glossy early looks, Dark is the black variant.",
+                    ". Theme and accent color apply to the keyboard and to this app. For the glossy early looks, Dark is the black variant. " +
+                    "Inter is a free typeface that is the closest match to the iPhone's own, which cannot be used on Android.",
             ),
         )
 

@@ -9,4 +9,8 @@ The word data bundled in `app/src/main/assets/` was derived from these sources b
 | `words.txt` | Word *ranking* from Peter Norvig's [`count_1w.txt`](https://norvig.com/ngrams/), restricted to words in the dictionaries above | Norvig licenses his code under MIT; his page states no separate license for the data, which derives from the Google Web Trillion Word Corpus. Check before redistributing. |
 | `bigrams.txt` | Word-pair *ranking* from Norvig's [`count_2w.txt`](https://norvig.com/ngrams/), restricted to words in `words.txt` | Same as above |
 
+| `fonts/Inter.ttf` | [Inter](https://github.com/rsms/inter) 4.001 by The Inter Project Authors, from the [Google Fonts repository](https://github.com/google/fonts/tree/main/ofl/inter) (`Inter[opsz,wght].ttf`) | [SIL Open Font License 1.1](https://openfontlicense.org); the license text is bundled as `fonts/Inter-OFL.txt` |
+
+Inter is used because the iPhone's own typeface (SF Pro) is licensed only for Apple platforms and cannot be shipped in an Android app.
+
 The app's own source code is separate from these data files.

@@ -203,13 +203,14 @@ class Ui(private val context: Context, val theme: UiTheme) {
         text = s
         textSize = sizeSp
         setTextColor(color)
-        if (bold) typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+        typeface = Fonts.get(context, if (bold) 600 else 400, sizeSp)
         includeFontPadding = false
     }
 
     private val density get() = context.resources.displayMetrics.density
 
     fun largeTitle(s: String) = text(s, 34f, theme.label, bold = true).apply {
+        typeface = Fonts.get(context, 700, 32f)
         setPadding(dpi(4f), dpi(24f), dpi(4f), dpi(8f))
     }
 
@@ -585,7 +586,7 @@ class IosSwitch(
         c.drawRoundRect(track, h / 2, h / 2, paint)
         paint.style = Paint.Style.FILL
         paint.textAlign = Paint.Align.CENTER
-        paint.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+        paint.typeface = Fonts.get(context, 700, 14f)
         paint.textSize = 13f * d
         val textY = h / 2 - (paint.ascent() + paint.descent()) / 2
         if (position > 0.5f) {
