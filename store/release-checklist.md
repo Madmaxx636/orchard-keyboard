@@ -12,7 +12,7 @@ What is ready, what is not, and what only you can decide. Nothing here has been 
 - [x] Automated tests pass for both editions (`./gradlew testOfflineDebugUnitTest testGoogleDebugUnitTest`).
 
 ## Decide before releasing publicly
-1. **Source license.** The repository has no `LICENSE` file, so by default nobody else may reuse the code. Choose one (MIT, Apache-2.0, GPL-3.0, or keep it private).
+1. ~~Source license.~~ Done: MIT, see `LICENSE`.
 2. **Apple trademarks.** The look names and the store text use "iPhone", "iPhone OS" and "iOS", and the app imitates Apple's design. Naming
    things after another company's product and imitating its look can be refused or removed by app stores, and Apple may object. Mitigations, in
    order of safety: neutral look names ("2007 Gloss", "Flat", "Modern", "Glass"); keep "inspired by" and the disclaimer; avoid the words in the title and

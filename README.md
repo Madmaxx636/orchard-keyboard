@@ -94,3 +94,8 @@ Settings → Appearance → **Keyboard Look** restyles the keyboard, and this ap
 Each look has a light and a dark ("alert") variant, chosen by Theme. Automated tests check that text is readable in every
 look and mode (`LooksTest`, `UiThemeTest`); how they actually look has to be judged on a phone.
 There is no iOS 27 look: it is newer than the references this was built from.
+
+## License
+
+The source code is released under the [MIT License](LICENSE). Bundled data and the font keep their own licenses; see
+[NOTICE.md](NOTICE.md). In particular `misspellings.txt` is CC BY-SA 4.0 and `Inter.ttf` is under the SIL Open Font License.
