@@ -64,4 +64,12 @@ class FontsTest {
         assertEquals(17f, Fonts.clampOpsz(17f), 0f)
         assertEquals(32f, Fonts.clampOpsz(48f), 0f)
     }
+
+    @Test
+    fun theFontPreviewSampleShowsTheGlyphsThatDifferBetweenTheFonts() {
+        val sample = Fonts.PREVIEW_SAMPLE
+        for (ch in "gQRa1") assertTrue("sample shows '$ch'", ch in sample)    // g, Q, R, a and 1 are drawn differently
+        assertTrue("sample has lowercase and digits to compare", sample.any { it.isLowerCase() } && sample.any { it.isDigit() })
+        assertTrue("short enough to fit two lines on a phone", sample.length < 80)
+    }
 }

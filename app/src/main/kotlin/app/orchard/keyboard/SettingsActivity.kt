@@ -114,6 +114,11 @@ class SettingsActivity : ThemedActivity() {
             ),
         )
 
+        // --- font preview ---------------------------------------------------------------------
+        col.addView(ui.header("Font Preview"))
+        col.addView(ui.group(ui.contentRow(fontPreview())))
+        col.addView(ui.footer("The same text in Inter and in your phone's own font. The one marked \"in use\" is what the keyboard and this app are drawn in; the Inter Font switch above changes it."))
+
         // --- typing ---------------------------------------------------------------------------
         col.addView(ui.header("Typing"))
         col.addView(
@@ -210,6 +215,32 @@ class SettingsActivity : ThemedActivity() {
 
         setContentView(scroll)
         scroll.post { scroll.scrollY = scrollY }
+    }
+
+    /** The same sample in Inter and in the system font, one above the other, with "in use" marking the active one. */
+    private fun fontPreview(): LinearLayout {
+        val t = ui.theme
+        val inUse = Fonts.inUse(this)
+        fun block(name: String, active: Boolean, regular: android.graphics.Typeface, bold: android.graphics.Typeface) = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(ui.text(if (active) "$name · in use" else name, 13f, if (active) t.accent else t.secondary, bold = active))
+            addView(ui.text(Fonts.PREVIEW_SAMPLE, 20f, t.label).apply { typeface = regular; setPadding(0, ui.dpi(4f), 0, 0) })
+            addView(ui.text("Orchard Keyboard  space  return", 20f, t.label).apply { typeface = bold; setPadding(0, ui.dpi(2f), 0, 0) })
+        }
+        val inter = Fonts.inter(this, 400, 20f)
+        val interBold = Fonts.inter(this, 600, 20f)
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            if (inter != null && interBold != null) {
+                addView(block("Inter", inUse, inter, interBold))
+            } else {
+                addView(ui.text("Inter could not be loaded on this phone.", 15f, t.secondary))
+            }
+            addView(
+                block("Phone's own font", !inUse || inter == null, Fonts.system(400), Fonts.system(600)),
+                LinearLayout.LayoutParams(-1, -2).apply { topMargin = ui.dpi(14f) },
+            )
+        }
     }
 
     private fun toggle(title: String, key: String, current: Boolean) =
