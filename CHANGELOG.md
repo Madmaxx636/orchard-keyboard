@@ -1,0 +1,30 @@
+# Changelog
+
+Dates are when the version was built. The two editions, Orchard (Offline) and Orchard G (Google), always ship together at the same version.
+
+## 1.4 (code 5) — 2026-10-08
+- Credits & Licenses screen in Settings → About, with the Inter font license and the dictionary's copyright notice.
+- Store listing text, privacy policy, data-safety answers and release checklist in `store/`.
+
+## 1.3 (code 4) — 2026-10-08
+- Font Preview in Settings: the same text in Inter and in the phone's own font, with the one in use marked.
+
+## 1.2 (code 3) — 2026-10-08
+- Text is now set in Inter, the closest free match to the iPhone's typeface, on the keyboard and in the app. A switch turns it off.
+
+## 1.1 (code 2) — 2026-10-08
+- Keyboard Look: five iPhone eras (iPhone OS 1–3, iOS 4–6, iOS 7–12, iOS 13–25, iOS 26 Liquid Glass) for the keyboard and for the app's own screens, each with a light and a dark version.
+- The iPhone OS 1–3 look follows an iPhone OS 3.0 reference screenshot.
+- Fixed: gradient backgrounds were drawn through a nearly transparent paint, so the early looks showed a pale background and the glass keys looked faint.
+- Fixed: a very long word spilled out of its slot in the suggestion bar.
+- Fixed: the slider knob was invisible on white cards.
+- Slightly darker footer text in the default light look, to meet a 3:1 contrast minimum.
+
+## 1.0 (code 1) — 2026-10-06
+First signed release.
+- iPhone-style keyboard: key pop-ups, long-press accents, swipe down for numbers and symbols, space-bar trackpad, emoji panel with recents, one-handed mode, microphone key that hands over to voice typing.
+- Spelling: about 4,400 known misspellings, a 375,000-word dictionary, fixes for words two edits away, and fixes that read the previous word ("a teat" becomes "a test"). Backspace undoes a correction. Strength: Careful, Balanced or Eager.
+- Suggestions from a 97,000-word list and next-word prediction from 237,000 word pairs; learns your words on the phone, with a screen to review and forget them.
+- Click sounds in the iPhone style (Soft, Classic, Crisp, Deep) with volume and pitch, haptics, smart punctuation, auto-capitalization and a double-space period.
+- Settings screen in an iOS style that follows the keyboard's theme and accent color.
+- Two editions: Orchard (Offline) and Orchard G (Google, which also asks Android's spell checker). Release builds are signed and shrunk.

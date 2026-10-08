@@ -18,6 +18,10 @@
         </activity>
 
         <activity
+            android:name=".TextAssetActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".LearnedWordsActivity"
             android:exported="false" />
 

@@ -207,6 +207,17 @@ class SettingsActivity : ThemedActivity() {
 
         // --- about ----------------------------------------------------------------------------
         col.addView(ui.header("About"))
+        fun openText(title: String, asset: String) = startActivity(
+            Intent(this, TextAssetActivity::class.java).putExtra(TextAssetActivity.EXTRA_TITLE, title).putExtra(TextAssetActivity.EXTRA_ASSET, asset),
+        )
+        col.addView(
+            ui.group(
+                ui.valueRow("Credits", "") { openText("Credits", "licenses/credits.txt") },
+                ui.valueRow("Inter Font License", "") { openText("Inter Font License", "fonts/Inter-OFL.txt") },
+                ui.valueRow("Word List License", "") { openText("Word List License", "licenses/SCOWL-copyright.txt") },
+            ),
+        )
+        col.addView(ui.footer("Version " + packageManager.getPackageInfo(packageName, 0).versionName))
         col.addView(ui.footer(getString(R.string.edition_note)).apply { setPadding(ui.dpi(32f), 0, ui.dpi(32f), 0) })
         col.addView(
             ui.footer("Hold a letter for accents, swipe down on a letter for its number, hold space to move the cursor, " +
