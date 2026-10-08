@@ -49,21 +49,24 @@ class LearnedWordsActivity : ThemedActivity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(t.background)
+            background = ui.pageBackground()
         }
 
         // Navigation bar: back on the left, title in the middle, Forget All on the right.
         val nav = FrameLayout(this)
+        if (t.titleBar) nav.background = ui.barBackground()
+        val navText = if (t.titleBar) t.barText else null
+        val destructive = if (t.titleBar && t.barTop != t.barBottom) 0xFFFFC2BD.toInt() else t.red   // red would vanish on a blue bar
         nav.addView(
-            ui.text("‹ Settings", 17f, t.accent).apply {
+            ui.text("‹ Settings", 17f, navText ?: t.accent).apply {
                 setPadding(ui.dpi(16f), 0, ui.dpi(16f), 0)
                 gravity = Gravity.CENTER_VERTICAL
                 setOnClickListener { finish() }
             },
             FrameLayout.LayoutParams(-2, -1, Gravity.START),
         )
-        nav.addView(ui.text("Learned Words", 17f, t.label, bold = true), FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
-        forgetAll = ui.text("Forget All", 17f, t.red).apply {
+        nav.addView(ui.text("Learned Words", 17f, navText ?: t.label, bold = true), FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        forgetAll = ui.text("Forget All", 17f, destructive).apply {
             setPadding(ui.dpi(16f), 0, ui.dpi(16f), 0)
             gravity = Gravity.CENTER_VERTICAL
             setOnClickListener { confirmForgetAll() }
@@ -101,12 +104,16 @@ class LearnedWordsActivity : ThemedActivity() {
             selector = android.graphics.drawable.ColorDrawable(0)
             overScrollMode = View.OVER_SCROLL_NEVER
             isVerticalScrollBarEnabled = false
-            background = GradientDrawable().apply { setColor(t.card); cornerRadius = ui.dp(10f) }
+            background = GradientDrawable().apply {
+                setColor(t.card)
+                cornerRadius = ui.dp(t.cardRadiusDp)
+                if (t.cardBorderDp > 0f) setStroke(maxOf(1, ui.dpi(t.cardBorderDp)), t.cardBorder)
+            }
             clipToOutline = true
             outlineProvider = ViewOutlineProvider.BACKGROUND
             adapter = this@LearnedWordsActivity.adapter
         }
-        body.addView(list, FrameLayout.LayoutParams(-1, -2).apply { setMargins(ui.dpi(16f), 0, ui.dpi(16f), 0) })
+        body.addView(list, FrameLayout.LayoutParams(-1, -2).apply { setMargins(ui.dpi(t.groupMarginDp), 0, ui.dpi(t.groupMarginDp), 0) })
         empty = ui.text("", 17f, t.secondary).apply { gravity = Gravity.CENTER; setPadding(ui.dpi(40f), ui.dpi(60f), ui.dpi(40f), 0) }
         body.addView(empty, FrameLayout.LayoutParams(-1, -2))
         root.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))

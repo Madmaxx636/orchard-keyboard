@@ -41,6 +41,8 @@ object Prefs {
     fun soundVolume(c: Context) = sp(c).getInt("sound_volume", DEFAULT_SOUND_VOLUME)
     /** Click pitch shift in percent, -30 to +30. */
     fun soundPitch(c: Context) = sp(c).getInt("sound_pitch", DEFAULT_SOUND_PITCH)
+    /** The keyboard's visual era, as an index into [Look]. */
+    fun look(c: Context) = sp(c).getInt("look", Look.DEFAULT.ordinal)
     fun size(c: Context) = sp(c).getInt("size", 1)
     /** 0 = off, 1 = keyboard hugs the left edge, 2 = hugs the right edge. */
     fun oneHanded(c: Context) = sp(c).getInt("one_handed", 0)

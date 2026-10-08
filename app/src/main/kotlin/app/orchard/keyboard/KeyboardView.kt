@@ -3,9 +3,12 @@ package app.orchard.keyboard
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Canvas
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.Typeface
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
@@ -76,12 +79,14 @@ class KeyboardView(context: Context) : View(context) {
     private var oneHanded = 0
     private var sizeScale = 1f
     private var themePref = 0
+    private var look = Look.DEFAULT
     private var accent = 0xFF007AFF.toInt()
 
     fun applyPrefs() {
         oneHanded = Prefs.oneHanded(context)
         sizeScale = when (Prefs.size(context)) { 0 -> 0.88f; 2 -> 1.12f; else -> 1f }
         themePref = Prefs.theme(context)
+        look = Look.fromIndex(Prefs.look(context))
         accent = Accents.color(Prefs.accent(context))
         requestLayout()
         rebuild()
@@ -100,7 +105,8 @@ class KeyboardView(context: Context) : View(context) {
     private var keyH = dp(46f)
     private var gapV = dp(11f)
     private var sugH = dp(44f)
-    private val radius = dp(5.5f)
+    private val OPAQUE = 0xFF000000.toInt()
+    private var radius = dp(5.5f)          // follows the look; set at the start of each draw
     private val vacant = RectF()
     private var barLeft = 0f
     private var barRight = 0f
@@ -168,17 +174,34 @@ class KeyboardView(context: Context) : View(context) {
 
     // --- theme -----------------------------------------------------------------------------
 
-    private class Colors(
-        val bg: Int, val key: Int, val special: Int, val shadow: Int, val text: Int, val divider: Int,
-    )
+    private fun colors(): KeyStyle {
+        val dark = when (themePref) {
+            1 -> false
+            2 -> true
+            else -> (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        }
+        return look.style(dark)
+    }
 
-    private val light = Colors(0xFFD1D4D9.toInt(), 0xFFFFFFFF.toInt(), 0xFFADB3BC.toInt(), 0xFF888B90.toInt(), 0xFF000000.toInt(), 0x33000000)
-    private val dark = Colors(0xFF2A2A2C.toInt(), 0xFF6A6A6C.toInt(), 0xFF444446.toInt(), 0xFF141415.toInt(), 0xFFFFFFFF.toInt(), 0x44FFFFFF)
+    private val typefaces = HashMap<String, Typeface>()
+    private fun face(family: String) = typefaces.getOrPut(family) { Typeface.create(family, Typeface.NORMAL) }
 
-    private fun colors(): Colors = when (themePref) {
-        1 -> light
-        2 -> dark
-        else -> if ((resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES) dark else light
+    /** Fills [r] with a flat colour, or a top-to-bottom gradient when [bottom] is given. */
+    private fun shade(c: Canvas, r: RectF, top: Int, bottom: Int?, radius: Float) {
+        if (bottom != null) {
+            fill.color = OPAQUE        // the gradient carries its own (possibly translucent) colours
+            fill.shader = LinearGradient(r.left, r.top, r.left, r.bottom, top, bottom, Shader.TileMode.CLAMP)
+        } else {
+            fill.shader = null
+            fill.color = top
+        }
+        c.drawRoundRect(r, radius, radius, fill)
+        fill.shader = null
+    }
+
+    private fun lighter(c: Int): Int {
+        fun ch(shift: Int) = (((c shr shift) and 0xFF) + (255 - ((c shr shift) and 0xFF)) * 0.35f).toInt()
+        return (c and 0xFF000000.toInt()) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
     }
 
     private fun darker(c: Int): Int {
@@ -568,7 +591,7 @@ class KeyboardView(context: Context) : View(context) {
         Prefs.addRecent(context, emoji)
     }
 
-    private fun drawEmoji(c: Canvas, col: Colors) {
+    private fun drawEmoji(c: Canvas, col: KeyStyle) {
         val barTop = height - barH
         c.save()
         c.clipRect(0f, 0f, width.toFloat(), barTop)
@@ -589,16 +612,16 @@ class KeyboardView(context: Context) : View(context) {
             if (nonEmpty && catStartCol[i] * cellW <= emojiScroll + cellW / 2) active = i + 1
         }
         val cy = barTop + (height - barTop - padBottom) / 2
-        drawCentered(c, "ABC", tabSlot / 2, cy, sp(16f), col.text)
+        drawCentered(c, "ABC", tabSlot / 2, cy, sp(16f), col.onBg)
         Emojis.tabIcons.forEachIndexed { i, icon ->
             val cx = tabSlot * (i + 1) + tabSlot / 2
             if (i + 1 == active) {
                 fill.color = col.divider
                 c.drawRoundRect(cx - tabSlot * 0.42f, cy - dp(17f), cx + tabSlot * 0.42f, cy + dp(17f), dp(9f), dp(9f), fill)
             }
-            drawCentered(c, icon, cx, cy, sp(20f), col.text)
+            drawCentered(c, icon, cx, cy, sp(20f), col.onBg)
         }
-        drawDeleteIcon(c, tabSlot * (Emojis.tabIcons.size + 1) + tabSlot / 2, cy, col.text, eDelDown, col)
+        drawDeleteIcon(c, tabSlot * (Emojis.tabIcons.size + 1) + tabSlot / 2, cy, col.onBg, eDelDown, col)
     }
 
     // --- drawing ---------------------------------------------------------------------------
@@ -611,7 +634,8 @@ class KeyboardView(context: Context) : View(context) {
     }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
 
-    private fun drawCentered(c: Canvas, text: String, cx: Float, cy: Float, size: Float, color: Int, bold: Boolean = false) {
+    private fun drawCentered(c: Canvas, text: String, cx: Float, cy: Float, size: Float, color: Int, bold: Boolean = false, family: String? = null) {
+        textPaint.typeface = if (family != null) face(family) else Typeface.DEFAULT
         textPaint.textSize = size
         textPaint.color = color
         textPaint.isFakeBoldText = bold
@@ -621,7 +645,15 @@ class KeyboardView(context: Context) : View(context) {
 
     override fun onDraw(c: Canvas) {
         val col = colors()
-        c.drawColor(col.bg)
+        radius = dp(col.radiusDp)
+        if (col.bgBottom != null) {
+            fill.color = OPAQUE        // a shader is multiplied by the paint's alpha, so the paint itself must be opaque
+            fill.shader = LinearGradient(0f, 0f, 0f, height.toFloat(), col.bg, col.bgBottom, Shader.TileMode.CLAMP)
+            c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
+            fill.shader = null
+        } else {
+            c.drawColor(col.bg)
+        }
         if (layer == Layer.EMOJI) {
             drawEmoji(c, col)
             return
@@ -636,13 +668,13 @@ class KeyboardView(context: Context) : View(context) {
         if (accentKey != null) drawAccents(c, col)
     }
 
-    private fun drawVacant(c: Canvas, col: Colors) {
+    private fun drawVacant(c: Canvas, col: KeyStyle) {
         if (vacant.isEmpty) return
         val cx = vacant.centerX()
         val cy = vacant.centerY()
         val u = dp(1f)
         val dir = if (oneHanded == 1) 1f else -1f   // points toward the side the keyboard will grow into
-        stroke.color = col.text
+        stroke.color = col.onBg
         stroke.strokeWidth = 2.2f * u
         val p = Path().apply {
             moveTo(cx - dir * 4 * u, cy - 9 * u)
@@ -652,13 +684,25 @@ class KeyboardView(context: Context) : View(context) {
         c.drawPath(p, stroke)
     }
 
-    private fun drawSuggestions(c: Canvas, col: Colors) {
-        if (showMic) drawMicIcon(c, barRight - micW / 2, sugH / 2, col.text)
+    /** [text] cut short with an ellipsis so it fits [maxWidth] at the suggestion bar's text size. */
+    private fun fitToWidth(text: String, maxWidth: Float): String {
+        textPaint.textSize = sp(17f)
+        if (textPaint.measureText(text) <= maxWidth) return text
+        var end = text.length
+        while (end > 1 && textPaint.measureText(text, 0, end) + textPaint.measureText("…") > maxWidth) end--
+        return text.substring(0, end) + "…"
+    }
+
+    private fun drawSuggestions(c: Canvas, col: KeyStyle) {
+        if (showMic) drawMicIcon(c, barRight - micW / 2, sugH / 2, col.onBg)
         if (suggestions.isEmpty()) return
         val slot = barWidth() / 3f
         suggestions.forEachIndexed { i, s ->
             if (s.isNotEmpty()) {
-                drawCentered(c, s, barLeft + slot * i + slot / 2, sugH / 2, sp(17f), col.text, bold = i == 1 && suggestions[0].startsWith("\""))
+                textPaint.typeface = Typeface.DEFAULT
+                textPaint.textSize = sp(17f)
+                textPaint.isFakeBoldText = false
+                drawCentered(c, fitToWidth(s, slot - dp(16f)), barLeft + slot * i + slot / 2, sugH / 2, sp(17f), col.onBg, bold = i == 1 && suggestions[0].startsWith("\""))
             }
             if (i > 0) {
                 fill.color = col.divider
@@ -667,33 +711,60 @@ class KeyboardView(context: Context) : View(context) {
         }
     }
 
-    private fun drawKey(c: Canvas, k: Key, col: Colors) {
+    private fun drawKey(c: Canvas, k: Key, col: KeyStyle) {
         val r = k.rect
         val isPressed = k === pressed && accentKey == null && !trackpad
         if (isPressed && k.type == KeyType.CHAR && Prefs.popups(context)) return  // pop-up draws it
 
         val shiftLit = k.type == KeyType.SHIFT && shift != Shift.OFF
-        val isReturnBlue = k.type == KeyType.RETURN
-        var bg = when {
-            trackpad -> col.special
-            isReturnBlue -> if (isPressed) darker(accent) else accent
-            k.special || k.type == KeyType.RETURN -> if (shiftLit) col.key else col.special
-            else -> col.key
+        // The return key takes the accent colour, except in eras that drew it like the other function keys (unless it is Go/Search/Send).
+        val isReturnBlue = k.type == KeyType.RETURN && (col.accentReturn || returnBlue)
+        val glossy = col.keyBottom != null
+        // Which of the three fills this key uses: letter, function, or the accent-coloured return key.
+        var useSpecial = k.special || k.type == KeyType.RETURN
+        if (shiftLit) useSpecial = false
+        if (trackpad) useSpecial = true
+        if (isPressed && !isReturnBlue) useSpecial = !useSpecial
+        val top: Int
+        val bottom: Int?
+        when {
+            isReturnBlue && !trackpad -> {
+                val base = if (isPressed) darker(accent) else accent
+                top = if (glossy) lighter(base) else base
+                bottom = if (glossy) base else null
+            }
+            useSpecial -> { top = col.special; bottom = col.specialBottom }
+            else -> { top = col.key; bottom = col.keyBottom }
         }
-        if (isPressed && !isReturnBlue) bg = if (bg == col.key) col.special else col.key
-        val fg = if (isReturnBlue) 0xFFFFFFFF.toInt() else col.text
+        val fg = when {
+            isReturnBlue -> 0xFFFFFFFF.toInt()
+            useSpecial && k.special -> col.specialText
+            else -> col.text
+        }
 
         fill.color = col.shadow
-        c.drawRoundRect(r.left, r.top + dp(1f), r.right, r.bottom + dp(1f), radius, radius, fill)
-        fill.color = bg
-        c.drawRoundRect(r, radius, radius, fill)
+        c.drawRoundRect(r.left, r.top + dp(col.shadowDyDp), r.right, r.bottom + dp(col.shadowDyDp), radius, radius, fill)
+        shade(c, r, top, bottom, radius)
+        if (col.gloss) {
+            c.save()
+            c.clipRect(r.left, r.top, r.right, r.centerY())
+            fill.color = 0x30FFFFFF
+            c.drawRoundRect(r, radius, radius, fill)
+            c.restore()
+        }
+        if (col.borderWidthDp > 0f) {
+            val w = dp(col.borderWidthDp)
+            stroke.color = col.border
+            stroke.strokeWidth = w
+            c.drawRoundRect(r.left + w / 2, r.top + w / 2, r.right - w / 2, r.bottom - w / 2, radius, radius, stroke)
+        }
 
         if (trackpad) return
         val cx = r.centerX()
         val cy = r.centerY()
         when (k.type) {
             KeyType.CHAR -> {
-                drawCentered(c, display(k), cx, cy, sp(24f), fg)
+                drawCentered(c, display(k), cx, cy, sp(col.letterSp), fg, family = col.fontFamily)
                 val hint = if (layer == Layer.LETTERS) Layouts.flicks[k.label] else null
                 if (hint != null) drawCentered(c, hint, r.right - dp(7f), r.top + dp(10f), sp(10f), (fg and 0x00FFFFFF) or 0x80000000.toInt())
             }
@@ -731,7 +802,7 @@ class KeyboardView(context: Context) : View(context) {
         }
     }
 
-    private fun drawDeleteIcon(c: Canvas, cx: Float, cy: Float, color: Int, filled: Boolean, col: Colors) {
+    private fun drawDeleteIcon(c: Canvas, cx: Float, cy: Float, color: Int, filled: Boolean, col: KeyStyle) {
         val u = dp(1f)
         val p = Path().apply {
             moveTo(cx - 12 * u, cy)
@@ -773,7 +844,7 @@ class KeyboardView(context: Context) : View(context) {
     }
 
     /** The balloon that rises above a held key, joined to it by a neck, like on iOS. */
-    private fun drawPreview(c: Canvas, k: Key, col: Colors) {
+    private fun drawPreview(c: Canvas, k: Key, col: KeyStyle) {
         val r = k.rect
         val bw = r.width() * 1.5f
         val bh = r.height() * 1.2f
@@ -788,15 +859,29 @@ class KeyboardView(context: Context) : View(context) {
 
         fill.color = col.shadow
         c.save()
-        c.translate(0f, dp(1.5f))
+        c.translate(0f, dp(maxOf(1.5f, col.shadowDyDp)))
         c.drawPath(path, fill)
         c.restore()
-        fill.color = col.key
+        val bounds = RectF()
+        path.computeBounds(bounds, true)
+        if (col.keyBottom != null) {
+            fill.color = OPAQUE
+            fill.shader = LinearGradient(0f, bounds.top, 0f, bounds.bottom, col.key, col.keyBottom, Shader.TileMode.CLAMP)
+        } else {
+            fill.shader = null
+            fill.color = col.key
+        }
         c.drawPath(path, fill)
+        fill.shader = null
+        if (col.borderWidthDp > 0f) {
+            stroke.color = col.border
+            stroke.strokeWidth = dp(col.borderWidthDp)
+            c.drawPath(path, stroke)
+        }
         drawCentered(c, if (flick) Layouts.flicks[k.label] ?: display(k) else display(k), balloon.centerX(), balloon.centerY() - dp(1f), sp(36f), col.text)
     }
 
-    private fun drawAccents(c: Canvas, col: Colors) {
+    private fun drawAccents(c: Canvas, col: KeyStyle) {
         val rad = radius * 1.8f
         fill.color = col.shadow
         c.drawRoundRect(accentRect.left, accentRect.top + dp(1.5f), accentRect.right, accentRect.bottom + dp(1.5f), rad, rad, fill)

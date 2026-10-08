@@ -44,7 +44,7 @@ class SettingsActivity : ThemedActivity() {
         applyTheme()
         val t = ui.theme
         scroll = ScrollView(this).apply {
-            setBackgroundColor(t.background)
+            background = ui.pageBackground()
             isVerticalScrollBarEnabled = false
             overScrollMode = ScrollView.OVER_SCROLL_NEVER
         }
@@ -54,9 +54,9 @@ class SettingsActivity : ThemedActivity() {
         }
         scroll.addView(col, ViewGroup.LayoutParams(-1, -2))
 
-        col.addView(ui.largeTitle("Orchard Keyboard").apply { setPadding(ui.dpi(20f), ui.dpi(24f), ui.dpi(20f), 0) })
+        col.addView(ui.screenTitle("Orchard Keyboard"))
         col.addView(ui.text(getString(R.string.edition_name), 15f, t.secondary).apply {
-            setPadding(ui.dpi(20f), ui.dpi(2f), ui.dpi(20f), ui.dpi(4f))
+            setPadding(ui.dpi(20f), ui.dpi(if (t.titleBar) 12f else 2f), ui.dpi(20f), ui.dpi(4f))
         })
 
         // --- setup ----------------------------------------------------------------------------
@@ -96,13 +96,19 @@ class SettingsActivity : ThemedActivity() {
         col.addView(ui.header("Appearance"))
         col.addView(
             ui.group(
+                picker("Keyboard Look", "look", Look.entries.map { it.label }, Prefs.look(this)),
                 picker("Theme", "theme", listOf("System", "Light", "Dark"), Prefs.theme(this)),
                 picker("Accent Color", "accent", Accents.names, Prefs.accent(this), dots = Accents.colors.toList()),
                 picker("Keyboard Height", "size", listOf("Compact", "Standard", "Tall"), Prefs.size(this)),
                 picker("One-Handed Mode", "one_handed", listOf("Off", "Left Hand", "Right Hand"), Prefs.oneHanded(this)),
             ),
         )
-        col.addView(ui.footer("Theme and accent color apply to the keyboard and to this app."))
+        col.addView(
+            ui.footer(
+                "Look restyles the keyboard to an era of the iPhone: " + Look.entries.joinToString("; ") { "${it.label} (${it.years})" } +
+                    ". Theme and accent color apply to the keyboard and to this app. For the glossy early looks, Dark is the black variant.",
+            ),
+        )
 
         // --- typing ---------------------------------------------------------------------------
         col.addView(ui.header("Typing"))
