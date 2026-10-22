@@ -112,7 +112,7 @@ class SettingsActivity : ThemedActivity() {
         col.addView(ui.footer("Bottom Spacing adds empty room under the last row of keys, which helps if your thumb catches the edge of the screen or the gesture bar. The default is ${Prefs.DEFAULT_BOTTOM_SPACE}."))
         col.addView(
             ui.footer(
-                "Look restyles the keyboard to an era of the iPhone: " + Look.entries.joinToString("; ") { "${it.label} (${it.years})" } +
+                "Look restyles the keyboard to a style from a different era: " + Look.entries.joinToString("; ") { "${it.label} (${it.years})" } +
                     ". Theme and accent color apply to the keyboard and to this app. For the glossy early looks, Dark is the black variant. " +
                     "Inter is a free typeface that is the closest match to the iPhone's own, which cannot be used on Android.",
             ),

@@ -5,7 +5,7 @@
 ```
 ## Orchard Keyboard 1.4
 
-An Android keyboard with the feel of the iPhone keyboard, five looks from the 2007 original to iOS 26 glass, spelling that reads the word before, and no internet access. It asks Android for no permissions.
+An Android keyboard with the feel of the iPhone keyboard, five looks from glossy 2007 style to translucent glass, spelling that reads the word before, and no internet access. It asks Android for no permissions.
 
 ### Download (pick one)
 - **Orchard-Offline-1.4.apk**: uses only the word lists inside the app.

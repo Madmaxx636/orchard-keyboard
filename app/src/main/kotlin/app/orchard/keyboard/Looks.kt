@@ -39,7 +39,7 @@ class KeyStyle(
  */
 enum class Look(val label: String, val years: String, private val light: KeyStyle, private val dark: KeyStyle) {
     ORIGINAL(
-        "iPhone OS 1–3", "2007–2009",
+        "Classic", "2007–2009",
         // After Apple's iPhone OS 3.0 keyboard: a dark slate-blue board, pale grey letter keys, darker blue-grey function keys.
         light = KeyStyle(
             bg = 0xFF4A5164.toInt(), bgBottom = 0xFF2D3341.toInt(),
@@ -61,7 +61,7 @@ enum class Look(val label: String, val years: String, private val light: KeyStyl
         ),
     ),
     SKEUOMORPHIC(
-        "iOS 4–6", "2010–2012",
+        "Gradient", "2010–2012",
         light = KeyStyle(
             bg = 0xFF626A76.toInt(), bgBottom = 0xFF40464F.toInt(),
             key = 0xFFFBFBFC.toInt(), keyBottom = 0xFFCDD0D6.toInt(),
@@ -82,7 +82,7 @@ enum class Look(val label: String, val years: String, private val light: KeyStyl
         ),
     ),
     FLAT(
-        "iOS 7–12", "2013–2018",
+        "Flat", "2013–2018",
         light = KeyStyle(
             bg = 0xFFD3D6DC.toInt(), key = 0xFFFFFFFF.toInt(), special = 0xFFB4B9C2.toInt(),
             shadow = 0xFF8B8D92.toInt(), shadowDyDp = 1f, text = 0xFF000000.toInt(), divider = 0x33000000,
@@ -95,7 +95,7 @@ enum class Look(val label: String, val years: String, private val light: KeyStyl
         ),
     ),
     MODERN(
-        "iOS 13–25", "2019–2025",
+        "Modern", "2019–2025",
         light = KeyStyle(
             bg = 0xFFD1D4D9.toInt(), key = 0xFFFFFFFF.toInt(), special = 0xFFADB3BC.toInt(),
             shadow = 0xFF888B90.toInt(), text = 0xFF000000.toInt(), divider = 0x33000000,
@@ -106,7 +106,7 @@ enum class Look(val label: String, val years: String, private val light: KeyStyl
         ),
     ),
     GLASS(
-        "iOS 26 · Liquid Glass", "2025",
+        "Glass", "2025",
         light = KeyStyle(
             bg = 0xFFE6EAF2.toInt(), bgBottom = 0xFFD2D9E6.toInt(),
             key = 0xD9FFFFFF.toInt(), keyBottom = 0xB3FFFFFF.toInt(),

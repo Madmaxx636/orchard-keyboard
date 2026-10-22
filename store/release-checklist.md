@@ -13,10 +13,10 @@ What is ready, what is not, and what only you can decide. Nothing here has been 
 
 ## Decide before releasing publicly
 1. ~~Source license.~~ Done: MIT, see `LICENSE`.
-2. **Apple trademarks.** The look names and the store text use "iPhone", "iPhone OS" and "iOS", and the app imitates Apple's design. Naming
-   things after another company's product and imitating its look can be refused or removed by app stores, and Apple may object. Mitigations, in
-   order of safety: neutral look names ("2007 Gloss", "Flat", "Modern", "Glass"); keep "inspired by" and the disclaimer; avoid the words in the title and
-   icon. For a GitHub or F-Droid release the risk is lower than for Google Play. This is a legal question I cannot settle.
+2. **Apple trademarks.** Partly done: the five looks are now named Classic, Gradient, Flat, Modern and Glass, and the Credits screen and store text keep the
+   "not affiliated with Apple" disclaimer. The text still says the keyboard is "modelled on" and "inspired by" the iPhone keyboard, and the app imitates
+   Apple's design, which a store could still refuse. Avoid "iPhone" and "iOS" in the app title and icon. For GitHub or F-Droid the risk is lower than for
+   Google Play. This is a legal question I cannot settle.
 3. **Norvig's data.** `words.txt` and `bigrams.txt` use the ranking from Peter Norvig's word-count files. His page licenses his code (MIT) but states no
    license for those data files. Ask him, or replace them with a list whose license is clear, before distributing widely.
 4. **Wikipedia misspellings list.** It is CC BY-SA 4.0. The shipped `misspellings.txt` is an adaptation and must be shared under the same license, with

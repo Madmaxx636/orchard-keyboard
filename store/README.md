@@ -20,11 +20,11 @@ its own (`keyboard-<look>-<mode>-keys.png`, 720 × 474):
 
 | Look | Light | Dark |
 | --- | --- | --- |
-| iPhone OS 1–3 | `keyboard-ios1-3-light` | `keyboard-ios1-3-dark` |
-| iOS 4–6 | `keyboard-ios4-6-light` | `keyboard-ios4-6-dark` |
-| iOS 7–12 | `keyboard-ios7-12-light` | `keyboard-ios7-12-dark` |
-| iOS 13–25 (default) | `keyboard-ios13-25-light` | `keyboard-ios13-25-dark` |
-| iOS 26 Liquid Glass | `keyboard-ios26-glass-light` | `keyboard-ios26-glass-dark` |
+| Classic | `keyboard-ios1-3-light` | `keyboard-ios1-3-dark` |
+| Gradient | `keyboard-ios4-6-light` | `keyboard-ios4-6-dark` |
+| Flat | `keyboard-ios7-12-light` | `keyboard-ios7-12-dark` |
+| Modern (default) | `keyboard-ios13-25-light` | `keyboard-ios13-25-dark` |
+| Glass | `keyboard-ios26-glass-light` | `keyboard-ios26-glass-dark` |
 
 **Feature shots** (default look, light): `feature-settings-top`, `feature-spelling`, `feature-font-preview`, `feature-sounds`,
 `feature-learned-words`, `feature-emoji`, `feature-accents` (hold a letter), `feature-one-handed`.

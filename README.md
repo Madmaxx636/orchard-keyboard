@@ -85,15 +85,15 @@ Settings → Appearance → **Keyboard Look** restyles the keyboard, and this ap
 
 | Look | Years | Keyboard | App |
 | --- | --- | --- | --- |
-| iPhone OS 1–3 | 2007–2009 | dark slate-blue board, glossy pale keys, dark blue-grey function keys, no coloured return key (tuned to a reference screenshot of iPhone OS 3.0) | pinstripe page, steel-blue title bar, bold rows, ON/OFF switch |
-| iOS 4–6 | 2010–2012 | glossy keys on a slate board | pinstripe page, blue title bar, ON/OFF switch |
-| iOS 7–12 | 2013–2018 | flat keys, thin lettering | flat full-width rows, title bar |
-| iOS 13–25 | 2019–2025 | today's keyboard (the default) | grouped rounded rows, large title |
-| iOS 26 · Liquid Glass | 2025 | translucent rounded keys with light edges | soft gradient page, glass cards, wide capsule switch |
+| Classic | 2007–2009 | dark slate-blue board, glossy pale keys, dark blue-grey function keys, no coloured return key (tuned to a reference screenshot of iPhone OS 3.0) | pinstripe page, steel-blue title bar, bold rows, ON/OFF switch |
+| Gradient | 2010–2012 | glossy keys on a slate board | pinstripe page, blue title bar, ON/OFF switch |
+| Flat | 2013–2018 | flat keys, thin lettering | flat full-width rows, title bar |
+| Modern | 2019–2025 | today's keyboard (the default) | grouped rounded rows, large title |
+| Glass | 2025 | translucent rounded keys with light edges | soft gradient page, glass cards, wide capsule switch |
 
 Each look has a light and a dark ("alert") variant, chosen by Theme. Automated tests check that text is readable in every
 look and mode (`LooksTest`, `UiThemeTest`); how they actually look has to be judged on a phone.
-There is no iOS 27 look: it is newer than the references this was built from.
+The looks are named for their style, and the years are when that style was current.
 
 ## License
 

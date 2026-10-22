@@ -7,6 +7,7 @@ Dates are when the version was built. The two editions, Orchard (Offline) and Or
 - Bottom Spacing slider (0 to 40 pt) for room under the last row of keys.
 - Hold the 123 key for a phone-style number pad; ABC returns to letters.
 - New switches under Typing: Hold for Accents, Swipe Down for Numbers and Hold 123 for Number Pad, so each can be turned off.
+- The five looks are renamed Classic, Gradient, Flat, Modern and Glass (no Apple product names).
 
 ## 1.4 (code 5) — 2026-10-08
 - Credits & Licenses screen in Settings → About, with the Inter font license and the dictionary's copyright notice.
