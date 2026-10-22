@@ -54,7 +54,6 @@ class UiThemeTest {
             assertTrue("$look dark=$dark footer ${"%.1f".format(footer)}:1", footer >= 3.0)
             val header = contrast(t.headerColor, page(t))
             assertTrue("$look dark=$dark header ${"%.1f".format(header)}:1", header >= 3.0)
-            if (t.pinstripe) assertTrue("$look stripe is only a faint line", contrast(t.pageTop, t.pinstripeLine) < 1.3)
         }
     }
 
@@ -88,7 +87,7 @@ class UiThemeTest {
 
     @Test
     fun eachLooksAppIsDressedDifferently() {
-        fun signature(t: UiTheme) = listOf(t.pageTop, t.pageBottom, t.pinstripe, t.card, t.cardRadiusDp, t.groupMarginDp, t.titleBar, t.switchStyle, t.rowBold, t.barTop, t.barBottom)
+        fun signature(t: UiTheme) = listOf(t.pageTop, t.pageBottom, t.card, t.cardRadiusDp, t.groupMarginDp, t.titleBar, t.switchStyle, t.barTop, t.barBottom)
         for (dark in listOf(false, true)) for (a in Look.entries) for (b in Look.entries) {
             if (a != b) assertNotEquals("$a vs $b (dark=$dark)", signature(UiTheme(dark, 0, a)), signature(UiTheme(dark, 0, b)))
         }

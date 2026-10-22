@@ -28,7 +28,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /** How the on/off switches are drawn: the round green iOS 7+ one, the old oval ON/OFF one, or the wide glass capsule. */
-enum class SwitchStyle { MODERN, CLASSIC, GLASS }
+enum class SwitchStyle { MODERN, GLASS }
 
 /**
  * Colours and shapes for the app's screens. They follow the keyboard's own Look, Theme and Accent settings, so the app
@@ -38,8 +38,6 @@ class UiTheme(val dark: Boolean, val accent: Int, val look: Look = Look.DEFAULT)
     // page
     var pageTop = 0; private set
     var pageBottom = 0; private set
-    var pinstripe = false; private set
-    var pinstripeLine = 0; private set
     // cards and rows
     var card = 0; private set
     var sheet = 0; private set               // opaque colour for pickers and alerts, which float over the page
@@ -49,14 +47,10 @@ class UiTheme(val dark: Boolean, val accent: Int, val look: Look = Look.DEFAULT)
     var cardBorderDp = 0f; private set
     var groupMarginDp = 16f; private set
     var separator = 0; private set
-    var separatorInsetDp = 16f; private set
-    var rowBold = false; private set
     // text
     var label = 0; private set
     var secondary = 0; private set
     var headerColor = 0; private set
-    var headerBold = false; private set
-    var headerShadow = false; private set
     // title bar (the old iOS look, and iOS 7 to 12, had a bar with a centred title instead of a large title)
     var titleBar = false; private set
     var barTop = 0; private set
@@ -130,26 +124,6 @@ class UiTheme(val dark: Boolean, val accent: Int, val look: Look = Look.DEFAULT)
     }
 }
 
-/** The page behind the rows: a fine pinstripe for the early looks. */
-class PinstripeDrawable(private val base: Int, private val line: Int, private val density: Float) : Drawable() {
-    private val paint = Paint()
-
-    override fun draw(c: Canvas) {
-        c.drawColor(base)
-        paint.color = line
-        var x = bounds.left.toFloat()
-        while (x < bounds.right) {
-            c.drawRect(x, bounds.top.toFloat(), x + 1.5f * density, bounds.bottom.toFloat(), paint)
-            x += 5f * density
-        }
-    }
-
-    override fun setAlpha(alpha: Int) {}
-    override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
-    @Suppress("OVERRIDE_DEPRECATION")
-    override fun getOpacity() = android.graphics.PixelFormat.OPAQUE
-}
-
 /** An activity that paints itself with the keyboard's theme, including the status and navigation bars. */
 abstract class ThemedActivity : Activity() {
     lateinit var ui: Ui
@@ -199,9 +173,6 @@ class Ui(private val context: Context, val theme: UiTheme) {
         background = barBackground()
         addView(
             text(s, 18f, theme.barText, bold = true).apply {
-                if (theme.headerShadow) {
-                    setShadowLayer(1f, 0f, -dp(1f), 0xAA000000.toInt())
-                }
                 gravity = Gravity.CENTER
             },
             FrameLayout.LayoutParams(-2, -2, Gravity.CENTER),
@@ -217,25 +188,17 @@ class Ui(private val context: Context, val theme: UiTheme) {
         ),
     ).apply { setLayerGravity(1, Gravity.BOTTOM); setLayerHeight(1, maxOf(1, dpi(0.5f))) }
 
-    /** The page behind everything: pinstripes, a soft gradient, or one flat colour, depending on the look. */
+    /** The page behind everything: a soft gradient or one flat colour, depending on the look. */
     fun pageBackground(): Drawable = when {
-        theme.pinstripe -> PinstripeDrawable(theme.pageTop, theme.pinstripeLine, density)
         theme.pageTop != theme.pageBottom -> GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(theme.pageTop, theme.pageBottom))
         else -> ColorDrawable(theme.pageTop)
     }
 
     private val sideInset get() = dpi(theme.groupMarginDp + 16f)
 
-    fun header(s: String) = if (theme.headerBold) {
-        text(s, 17f, theme.headerColor, bold = true).apply {
-            if (theme.headerShadow) setShadowLayer(0.5f, 0f, dp(1f), 0xCCFFFFFF.toInt())
-            setPadding(sideInset, dpi(20f), dpi(16f), dpi(7f))
-        }
-    } else {
-        text(s.uppercase(), 13f, theme.headerColor).apply {
-            letterSpacing = 0.02f
-            setPadding(sideInset, dpi(24f), dpi(16f), dpi(7f))
-        }
+    fun header(s: String) = text(s.uppercase(), 13f, theme.headerColor).apply {
+        letterSpacing = 0.02f
+        setPadding(sideInset, dpi(24f), dpi(16f), dpi(7f))
     }
 
     fun footer(s: CharSequence) = text(s, 13f, theme.secondary).apply {
@@ -267,7 +230,7 @@ class Ui(private val context: Context, val theme: UiTheme) {
 
     private fun separator() = View(context).apply {
         setBackgroundColor(theme.separator)
-        layoutParams = LinearLayout.LayoutParams(-1, maxOf(1, dpi(0.5f))).apply { leftMargin = dpi(theme.separatorInsetDp) }
+        layoutParams = LinearLayout.LayoutParams(-1, maxOf(1, dpi(0.5f))).apply { leftMargin = dpi(16f) }
     }
 
     private fun pressable(row: View) {
@@ -288,10 +251,9 @@ class Ui(private val context: Context, val theme: UiTheme) {
     private fun spacer() = View(context).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) }
 
     fun switchRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit) = row {
-        addView(text(title, 17f, theme.label, bold = theme.rowBold).apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
+        addView(text(title, 17f, theme.label, bold = false).apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
         val (w, h) = when (theme.switchStyle) {
             SwitchStyle.MODERN -> 51f to 31f
-            SwitchStyle.CLASSIC -> 79f to 27f
             SwitchStyle.GLASS -> 66f to 32f
         }
         addView(IosSwitch(context, theme, checked, onChange), LinearLayout.LayoutParams(dpi(w), dpi(h)))
@@ -302,7 +264,7 @@ class Ui(private val context: Context, val theme: UiTheme) {
 
     /** "Title ........ value >": opens a picker or another screen. A coloured dot can lead the value. */
     fun valueRow(title: String, value: String, dot: Int? = null, chevron: Boolean = true, onClick: () -> Unit) = row {
-        addView(text(title, 17f, theme.label, bold = theme.rowBold).apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
+        addView(text(title, 17f, theme.label, bold = false).apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
         if (dot != null) {
             addView(View(context).apply {
                 background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(dot) }
@@ -310,7 +272,7 @@ class Ui(private val context: Context, val theme: UiTheme) {
             })
         }
         addView(text(value, 17f, theme.secondary))
-        if (chevron) addView(Chevron(context, if (theme.separatorInsetDp == 0f) theme.secondary else theme.separator), LinearLayout.LayoutParams(dpi(20f), dpi(14f)).apply { leftMargin = dpi(6f) })
+        if (chevron) addView(Chevron(context, theme.separator), LinearLayout.LayoutParams(dpi(20f), dpi(14f)).apply { leftMargin = dpi(6f) })
         isClickable = true
         pressable(this)
         setOnClickListener { onClick() }
@@ -527,7 +489,6 @@ class IosSwitch(
     override fun onDraw(c: Canvas) {
         when (theme.switchStyle) {
             SwitchStyle.MODERN -> drawModern(c)
-            SwitchStyle.CLASSIC -> drawClassic(c)
             SwitchStyle.GLASS -> drawGlass(c)
         }
     }
@@ -545,48 +506,6 @@ class IosSwitch(
         c.drawCircle(x + dia / 2, pad + dia / 2 + h * 0.04f, dia / 2, paint)    // soft shadow under the knob
         paint.color = 0xFFFFFFFF.toInt()
         c.drawCircle(x + dia / 2, pad + dia / 2, dia / 2, paint)
-    }
-
-    /** The iOS 1 to 6 switch: an oval with ON or OFF written in it and a rounded grey knob. */
-    private fun drawClassic(c: Canvas) {
-        val w = width.toFloat()
-        val h = height.toFloat()
-        val inset = d * 0.5f
-        val track = RectF(inset, inset, w - inset, h - inset)
-        paint.style = Paint.Style.FILL
-        paint.color = 0xFF000000.toInt()      // opaque, so the gradient is used as it is
-        paint.shader = LinearGradient(0f, 0f, 0f, h, blend(0xFFF6F6F6.toInt(), 0xFF6A9BE0.toInt(), position), blend(0xFFD2D2D2.toInt(), 0xFF1C5BC4.toInt(), position), Shader.TileMode.CLAMP)
-        c.drawRoundRect(track, h / 2, h / 2, paint)
-        paint.shader = null
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = d
-        paint.color = 0xFF7D7D7D.toInt()
-        c.drawRoundRect(track, h / 2, h / 2, paint)
-        paint.style = Paint.Style.FILL
-        paint.textAlign = Paint.Align.CENTER
-        paint.typeface = Fonts.get(context, 700, 14f)
-        paint.textSize = 13f * d
-        val textY = h / 2 - (paint.ascent() + paint.descent()) / 2
-        if (position > 0.5f) {
-            paint.color = 0xFFFFFFFF.toInt()
-            c.drawText("ON", w * 0.27f, textY, paint)
-        } else {
-            paint.color = 0xFF707070.toInt()
-            c.drawText("OFF", w * 0.73f, textY, paint)
-        }
-        val knobW = w * 0.5f
-        val pad = d * 1.5f
-        val x = pad + (w - knobW - 2 * pad) * position
-        val knob = RectF(x, pad, x + knobW, h - pad)
-        paint.color = 0xFF000000.toInt()
-        paint.shader = LinearGradient(0f, 0f, 0f, h, 0xFFFFFFFF.toInt(), 0xFFCFCFCF.toInt(), Shader.TileMode.CLAMP)
-        c.drawRoundRect(knob, (h - 2 * pad) / 2, (h - 2 * pad) / 2, paint)
-        paint.shader = null
-        paint.style = Paint.Style.STROKE
-        paint.color = 0xFF8A8A8A.toInt()
-        c.drawRoundRect(knob, (h - 2 * pad) / 2, (h - 2 * pad) / 2, paint)
-        paint.style = Paint.Style.FILL
-        paint.typeface = Typeface.DEFAULT
     }
 
     /** The iOS 26 switch: a wide translucent capsule with a long glass knob. */

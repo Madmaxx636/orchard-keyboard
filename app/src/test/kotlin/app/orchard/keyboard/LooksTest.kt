@@ -49,7 +49,6 @@ class LooksTest {
         assertEquals(0xFF6A6A6C.toInt(), dark.key)
         assertEquals(0xFF444446.toInt(), dark.special)
         assertEquals(null, light.bgBottom)        // flat, no gradient: nothing new is drawn
-        assertEquals(false, light.gloss)
     }
 
     @Test
@@ -97,19 +96,17 @@ class LooksTest {
         assertEquals(Look.GLASS, Look.fromIndex(99))
         assertEquals(Look.MODERN, Look.fromIndex(Look.DEFAULT.ordinal))
         // No two looks may be drawn the same: some difference in colours, shape or lettering in each mode.
-        fun signature(s: KeyStyle) = listOf(s.bg, s.bgBottom, s.key, s.keyBottom, s.special, s.border, s.radiusDp, s.fontFamily, s.letterSp, s.gloss)
+        fun signature(s: KeyStyle) = listOf(s.bg, s.bgBottom, s.key, s.keyBottom, s.special, s.border, s.radiusDp, s.fontFamily, s.letterSp)
         for (dark in listOf(false, true)) for (a in Look.entries) for (b in Look.entries) {
             if (a != b) assertNotEquals("$a vs $b (dark=$dark)", signature(a.style(dark)), signature(b.style(dark)))
         }
     }
 
     @Test
-    fun noLookUsesGradientsOrGloss_andGlassIsRounder() {
+    fun flatAndModernHaveNoGradients_andGlassIsRounder() {
         for (look in listOf(Look.FLAT, Look.MODERN)) {
             assertEquals(null, look.style(false).keyBottom)
-            assertEquals(false, look.style(false).gloss)
         }
         assertTrue(Look.GLASS.style(false).radiusDp > Look.MODERN.style(false).radiusDp)    // glass keys are rounder
-        for (dark in listOf(false, true)) for (look in Look.entries) assertEquals(true, look.style(dark).accentReturn)
     }
 }

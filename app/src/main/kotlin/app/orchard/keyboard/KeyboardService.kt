@@ -111,10 +111,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
             action == EditorInfo.IME_ACTION_PREVIOUS -> "prev"
             else -> "return"
         }
-        val blue = !returnActsAsEnter(info) && action in setOf(
-            EditorInfo.IME_ACTION_GO, EditorInfo.IME_ACTION_SEARCH, EditorInfo.IME_ACTION_SEND,
-        )
-        kv.setReturnKey(label, blue)
+        kv.setReturnKey(label)
 
         shift = Shift.OFF
         refreshShift()

@@ -1,7 +1,7 @@
 package app.orchard.keyboard
 
 /**
- * How the keyboard is drawn: colours (optionally gradients), key shape, border, gloss, shadow and lettering.
+ * How the keyboard is drawn: colours (optionally gradients), key shape, border, shadow and lettering.
  *
  * Every field is plain data so a look can be checked without a phone. [bgBottom], [keyBottom] and [specialBottom] turn
  * the matching colour into a top-to-bottom gradient. Colours may be translucent (the glass look relies on that).
@@ -24,12 +24,9 @@ class KeyStyle(
     val border: Int = 0,
     val borderWidthDp: Float = 0f,
     val shadowDyDp: Float = 1f,
-    val gloss: Boolean = false,
     val radiusDp: Float = 5.5f,
     val fontFamily: String = "sans-serif",
     val letterSp: Float = 24f,
-    /** Whether the plain "return" key takes the accent colour. The early eras drew it like the other function keys. */
-    val accentReturn: Boolean = true,
 )
 
 /** The keyboard's visual styles. Each is an approximation drawn from memory, not a copy, and has a light and a dark variant. */

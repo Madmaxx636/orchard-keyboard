@@ -66,11 +66,9 @@ class KeyboardView(context: Context) : View(context) {
         }
 
     private var returnLabel = "return"
-    private var returnBlue = false
 
-    fun setReturnKey(label: String, blue: Boolean) {
+    fun setReturnKey(label: String) {
         returnLabel = label
-        returnBlue = blue
         invalidate()
     }
 
@@ -751,8 +749,8 @@ class KeyboardView(context: Context) : View(context) {
         if (isPressed && k.type == KeyType.CHAR && showPopups) return  // pop-up draws it
 
         val shiftLit = k.type == KeyType.SHIFT && shift != Shift.OFF
-        // The return key takes the accent colour, except in eras that drew it like the other function keys (unless it is Go/Search/Send).
-        val isReturnBlue = k.type == KeyType.RETURN && (col.accentReturn || returnBlue)
+        // The return key always takes the accent colour.
+        val isReturnBlue = k.type == KeyType.RETURN
         val glossy = col.keyBottom != null
         // Which of the three fills this key uses: letter, function, or the accent-coloured return key.
         var useSpecial = k.special || k.type == KeyType.RETURN
@@ -779,13 +777,6 @@ class KeyboardView(context: Context) : View(context) {
         fill.color = col.shadow
         c.drawRoundRect(r.left, r.top + dp(col.shadowDyDp), r.right, r.bottom + dp(col.shadowDyDp), radius, radius, fill)
         shade(c, r, top, bottom, radius)
-        if (col.gloss) {
-            c.save()
-            c.clipRect(r.left, r.top, r.right, r.centerY())
-            fill.color = 0x30FFFFFF
-            c.drawRoundRect(r, radius, radius, fill)
-            c.restore()
-        }
         if (col.borderWidthDp > 0f) {
             val w = dp(col.borderWidthDp)
             stroke.color = col.border
