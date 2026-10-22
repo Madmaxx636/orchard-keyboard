@@ -25,6 +25,11 @@ object Suggestions {
             .distinctBy { it.lowercase() }
             .take(2)
             .map { matchCase(word, it) }
+        // A word started with a capital may be a name or a place: complete from those lists (typed in lowercase they stay out of the way).
+        if (matches.size < 2 && word.first().isUpperCase() && word.length >= 2) {
+            val more = WordLists.nameCompletions(lower, 2).map { matchCase(word, it) }
+            matches = (matches + more).distinctBy { it.lowercase() }.take(2)
+        }
         // Rarer words that are not in the frequency list still complete, straight from the full dictionary.
         if (matches.size < 2) {
             val more = WordLists.dictionaryCompletions(lower, 2)

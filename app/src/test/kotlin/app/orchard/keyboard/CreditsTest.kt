@@ -10,7 +10,7 @@ class CreditsTest {
     @Test
     fun theInAppCreditsNameEverySourceAndLicense() {
         val credits = File(assets, "licenses/credits.txt").readText()
-        for (needed in listOf("Apple Inc.", "dwyl", "Unlicense", "wamerican", "SCOWL", "Kevin Atkinson", "Norvig", "Wikipedia", "CC BY-SA".let { "Attribution-ShareAlike 4.0" }, "Inter", "SIL Open Font License", "synthesized")) {
+        for (needed in listOf("Apple Inc.", "dwyl", "Unlicense", "wamerican", "SCOWL", "Kevin Atkinson", "Norvig", "Wikipedia", "CC BY-SA".let { "Attribution-ShareAlike 4.0" }, "Inter", "SIL Open Font License", "synthesized", "GeoNames", "Attribution 4.0", "Census")) {
             assertTrue("credits mention '$needed'", credits.contains(needed))
         }
         assertTrue("says what was changed in the Wikipedia list", credits.contains("Changes made"))
@@ -26,7 +26,7 @@ class CreditsTest {
     @Test
     fun theRepositoryNoticeAndTheInAppCreditsAgreeOnTheSources() {
         val notice = File("../NOTICE.md").readText()
-        for (source in listOf("words_alpha", "wamerican", "count_1w", "count_2w", "Wikipedia", "Inter")) {
+        for (source in listOf("words_alpha", "wamerican", "count_1w", "count_2w", "Wikipedia", "Inter", "GeoNames", "Census")) {
             assertTrue("NOTICE.md mentions $source", notice.contains(source))
         }
     }

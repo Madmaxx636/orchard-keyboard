@@ -31,7 +31,7 @@ Each look has a light and a dark version, five accent colors, four keyboard heig
 
 SPELLING THAT READS WHAT YOU TYPE
 • Fixes about 4,400 well-known misspellings and contractions as you type
-• Catches ordinary typos using a 375,000-word dictionary
+• Catches ordinary typos using a 375,000-word dictionary, plus 53,000 names and places it will not "correct"
 • Reads the word before the one you typed, so "a teat" becomes "a test" and "this ia" becomes "this is"
 • Backspace right after a correction always undoes it
 • Suggestion bar with your most likely next word

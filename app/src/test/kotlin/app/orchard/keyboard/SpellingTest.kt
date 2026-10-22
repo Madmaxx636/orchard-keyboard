@@ -20,6 +20,7 @@ class SpellingTest {
                 File(assets, "dictionary.txt").readBytes(),
                 fixes,
                 File(assets, "bigrams.txt").readBytes(),
+                File(assets, "names.txt").readBytes(),
             )
         }
     }
@@ -64,6 +65,33 @@ class SpellingTest {
         assertTrue(c.all { it.startsWith("aardv") && it.length > 5 })
         assertEquals(c.sortedBy { it.length }, c)
         assertEquals(emptyList<String>(), WordLists.dictionaryCompletions("qqqqzzz", 2))
+    }
+
+    @Test
+    fun namesPlacesAndModernWordsAreKnown() {
+        for (w in listOf("reykjavik", "zhang", "ouagadougou", "nguyen", "tbh", "wifi", "youtube", "podcast", "emoji", "ngl")) {
+            assertTrue("$w should count as a real word", WordLists.contains(w))
+        }
+        assertTrue(!WordLists.contains("qqqqzzz"))
+    }
+
+    @Test
+    fun namesCompleteShortestFirst() {
+        val c = WordLists.nameCompletions("ouagad", 2)
+        assertTrue(c.toString(), "ouagadougou" in c)
+        assertEquals(c.sortedBy { it.length }, c)
+        assertEquals(emptyList<String>(), WordLists.nameCompletions("qqqqzzz", 2))
+    }
+
+    @Test
+    fun capitalisedPlaceNamesAreSuggested_lowercaseOnesAreNot() {
+        assertTrue(Suggestions.forWord("Ouagad", "").toString(), Suggestions.forWord("Ouagad", "").any { it.text == "Ouagadougou" })
+        assertTrue(Suggestions.forWord("ouagad", "").toString(), Suggestions.forWord("ouagad", "").none { it.text.equals("ouagadougou", ignoreCase = true) })
+    }
+
+    @Test
+    fun handPickedWordsAreInTheFrequencyList() {
+        for (w in listOf("lol", "wifi", "youtube", "podcast")) assertTrue("$w", w in WordLists.frequent)
     }
 
     @Test

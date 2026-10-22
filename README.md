@@ -36,7 +36,9 @@ Third-party data and licenses: see [NOTICE.md](NOTICE.md). Built from several so
 
 What the app ships:
 
-- `words.txt`: about 97,000 real words, most frequent first. Drives completions; the commonest 50,000 also rank typo fixes.
+- `names.txt`: about 53,000 first names, common surnames, cities and countries (US Census 1990 and GeoNames, see NOTICE.md). They are never
+  flagged as typos, and complete only when a word is started with a capital letter. Built by `tools/build_words.py`.
+- `words.txt`: about 97,500 real words, most frequent first. Drives completions; the commonest 50,000 also rank typo fixes.
   Only words that appear in the real-word lists are included, which keeps the web corpus's spam and junk out of suggestions.
   Suggestions are not otherwise filtered for offensive words.
 - `misspellings.txt`: about 4,250 known misspellings and their usual fixes, from Wikipedia's list of common misspellings (CC BY-SA 4.0).

@@ -5582,6 +5582,7 @@ afield
 afifi
 afikomen
 afire
+afk
 aflagellar
 aflame
 aflare
@@ -6863,6 +6864,7 @@ airbag
 airbags
 airbill
 airbills
+airbnb
 airboat
 airboats
 airborn
@@ -6986,6 +6988,7 @@ airplanist
 airplay
 airplays
 airplot
+airpods
 airport
 airports
 airpost
@@ -7016,6 +7019,8 @@ airstream
 airstrip
 airstrips
 airt
+airtag
+airtags
 airted
 airth
 airthed
@@ -9457,6 +9462,7 @@ altars
 altarwise
 altavista
 altazimuth
+altcoin
 alter
 alterability
 alterable
@@ -10212,6 +10218,7 @@ ambustion
 ambystoma
 ambystomidae
 amchoor
+amd
 amdahl
 amdt
 ame
@@ -17019,6 +17026,7 @@ aphyllose
 aphyllous
 aphylly
 aphyric
+api
 apiaca
 apiaceae
 apiaceous
@@ -18119,6 +18127,7 @@ approximatively
 approximativeness
 approximator
 apps
+appstore
 appt
 apptd
 appui
@@ -24104,6 +24113,7 @@ autocollimators
 autocolony
 autocombustible
 autocombustion
+autocomplete
 autocomplexes
 autocondensation
 autoconduction
@@ -24112,6 +24122,7 @@ autoconvection
 autoconverter
 autocopist
 autocoprophagous
+autocorrect
 autocorrelate
 autocorrelation
 autocorrosion
@@ -24195,6 +24206,7 @@ autoette
 autoexcitation
 autofecundation
 autofermentation
+autofill
 autofluorescence
 autofocus
 autoformation
@@ -25222,8 +25234,10 @@ awreck
 awrist
 awrong
 awry
+aws
 awshar
 awunctive
+aww
 ax
 axal
 axanthopsia
@@ -25977,6 +25991,7 @@ backdrop
 backdrops
 backed
 backen
+backend
 backened
 backening
 backer
@@ -32837,6 +32852,7 @@ besteer
 bestellen
 bestench
 bester
+bestfriend
 bestial
 bestialise
 bestialised
@@ -32859,6 +32875,7 @@ bestiarist
 bestiary
 bestick
 besticking
+bestie
 bestill
 besting
 bestink
@@ -33349,6 +33366,7 @@ bezzled
 bezzling
 bezzo
 bf
+bff
 bg
 bhabar
 bhadon
@@ -37080,6 +37098,7 @@ bluntness
 blunts
 blup
 blur
+bluray
 blurb
 blurbist
 blurbs
@@ -40439,6 +40458,7 @@ brazilite
 brazils
 brazilwood
 brazing
+brb
 breach
 breached
 breacher
@@ -41955,6 +41975,7 @@ bruges
 brugh
 brughs
 brugnatellite
+bruh
 bruin
 bruins
 bruise
@@ -42188,6 +42209,7 @@ btise
 btl
 btry
 btu
+btw
 bu
 bual
 buat
@@ -43799,6 +43821,7 @@ buss
 bussed
 busser
 busses
+bussin
 bussing
 bussings
 bussock
@@ -49365,6 +49388,7 @@ cash
 casha
 cashable
 cashableness
+cashapp
 cashaw
 cashaws
 cashback
@@ -53662,6 +53686,8 @@ chasubled
 chasubles
 chat
 chataka
+chatbot
+chatbots
 chatchka
 chatchkas
 chatchke
@@ -53679,6 +53705,7 @@ chatelains
 chatelet
 chatellany
 chateus
+chatgpt
 chatham
 chathamite
 chathamites
@@ -55252,6 +55279,7 @@ chipmucks
 chipmunk
 chipmunks
 chipolata
+chipotle
 chippable
 chippage
 chipped
@@ -56706,6 +56734,7 @@ chromatype
 chromazurine
 chromdiagnosis
 chrome
+chromecast
 chromed
 chromene
 chromeplate
@@ -69860,6 +69889,7 @@ costars
 costata
 costate
 costated
+costco
 costean
 costeaning
 costectomies
@@ -74118,6 +74148,7 @@ csk
 csmp
 csnet
 csp
+css
 cst
 csw
 ct
@@ -78312,6 +78343,7 @@ deactivations
 deactivator
 deactivators
 dead
+deadass
 deadbeat
 deadbeats
 deadbolt
@@ -84620,6 +84652,7 @@ devonite
 devonport
 devons
 devonshire
+devops
 devoration
 devorative
 devot
@@ -91131,6 +91164,7 @@ dixit
 dixits
 dixon
 dixy
+diy
 dizain
 dizaine
 dizdar
@@ -91195,6 +91229,7 @@ dmarche
 dmesg
 dmod
 dmoz
+dms
 dn
 dnieper
 do
@@ -92203,6 +92238,8 @@ dooming
 doomlike
 dooms
 doomsayer
+doomscroll
+doomscrolling
 doomsday
 doomsdays
 doomsman
@@ -92220,6 +92257,7 @@ doorboy
 doorbrand
 doorcase
 doorcheek
+doordash
 doored
 doorframe
 doorhawk
@@ -93045,6 +93083,7 @@ downtroddenness
 downturn
 downturned
 downturns
+downvote
 downward
 downwardly
 downwardness
@@ -93999,6 +94038,7 @@ droopy
 drop
 dropax
 dropberry
+dropbox
 dropcloth
 dropdown
 dropflower
@@ -94032,6 +94072,8 @@ droppings
 droppy
 drops
 dropseed
+dropship
+dropshipping
 dropshot
 dropshots
 dropsical
@@ -96112,6 +96154,8 @@ ebenales
 ebeneous
 ebenezer
 eberthella
+ebike
+ebikes
 ebionism
 ebionite
 ebionitic
@@ -105257,6 +105301,7 @@ escolar
 escolars
 escondido
 esconson
+escooter
 escopet
 escopeta
 escopette
@@ -105328,6 +105373,7 @@ eses
 esexual
 esguard
 eshin
+esim
 esiphonal
 eskar
 eskars
@@ -105480,6 +105526,7 @@ esplees
 espn
 esponton
 espontoon
+esports
 espousage
 espousal
 espousals
@@ -105957,6 +106004,7 @@ etherean
 ethered
 etherene
 ethereous
+ethereum
 etheria
 etherial
 etherialisation
@@ -106245,6 +106293,7 @@ etruscans
 etruscologist
 etruscology
 etsi
+etsy
 etta
 ettarre
 ettercap
@@ -106969,6 +107018,7 @@ euxanthone
 euxenite
 euxenites
 euxine
+ev
 eva
 evacuant
 evacuants
@@ -107393,6 +107443,7 @@ evomit
 evonymus
 evonymuses
 evovae
+evs
 evulgate
 evulgation
 evulge
@@ -110075,6 +110126,7 @@ eyries
 eyrir
 eyry
 eysoge
+ez
 ezan
 ezba
 ezboard
@@ -110152,6 +110204,7 @@ facades
 face
 faceable
 facebar
+facebook
 facebow
 facebread
 facecloth
@@ -114358,6 +114411,7 @@ finochios
 fins
 finspot
 fintadores
+fintech
 fiona
 fionnuala
 fiord
@@ -114499,6 +114553,7 @@ firesider
 firesides
 firesideship
 firespout
+firestick
 firestone
 firestop
 firestopping
@@ -114810,6 +114865,7 @@ fistulous
 fistwise
 fisty
 fit
+fitbit
 fitch
 fitche
 fitched
@@ -117324,6 +117380,7 @@ foments
 fomes
 fomit
 fomites
+fomo
 fon
 fonctionnaire
 fond
@@ -119021,6 +119078,7 @@ fortnight
 fortnightlies
 fortnightly
 fortnights
+fortnite
 fortran
 fortranh
 fortravail
@@ -121355,6 +121413,7 @@ fullom
 fullonian
 fulls
 fullscreen
+fullstack
 fullterm
 fulltext
 fulltime
@@ -122169,6 +122228,7 @@ fwelling
 fy
 fyce
 fyces
+fyi
 fyke
 fykes
 fylfot
@@ -123102,6 +123162,7 @@ gamenesses
 gameplay
 gamer
 gamermetrics
+gamers
 games
 gamesman
 gamesmanship
@@ -125244,6 +125305,7 @@ genyophrynidae
 genyoplasty
 genyplasty
 genys
+genz
 geo
 geoaesthesia
 geoagronomic
@@ -125535,6 +125597,7 @@ geosyncline
 geosynclines
 geotactic
 geotactically
+geotag
 geotaxes
 geotaxis
 geotaxy
@@ -125953,6 +126016,7 @@ geyserite
 geysers
 gez
 gezerah
+gg
 ggr
 ghaffir
 ghafir
@@ -126236,6 +126300,7 @@ gifblaar
 giffgaff
 gifford
 gifola
+gifs
 gift
 giftbook
 gifted
@@ -126789,8 +126854,10 @@ gitanos
 gite
 giterne
 gith
+github
 gitim
 gitksan
+gitlab
 gitonin
 gitoxigenin
 gitoxin
@@ -128139,6 +128206,7 @@ glyptotheca
 glyptotherium
 glyster
 gm
+gmail
 gmbh
 gmelina
 gmelinite
@@ -128607,6 +128675,7 @@ golach
 goladar
 golandaas
 golandause
+golang
 golaseccan
 golconda
 golcondas
@@ -129612,6 +129681,7 @@ gph
 gpm
 gps
 gpss
+gpu
 gr
 gra
 graafian
@@ -131642,6 +131712,7 @@ grubbing
 grubble
 grubby
 grubhood
+grubhub
 grubless
 grubroot
 grubs
@@ -140140,6 +140211,7 @@ highjacker
 highjackers
 highjacking
 highjacks
+highkey
 highland
 highlander
 highlanders
@@ -140922,7 +140994,9 @@ hlithskjalf
 hlorrithi
 hlqn
 hm
+hmm
 hmmm
+hmu
 hny
 ho
 hoactzin
@@ -143611,6 +143685,7 @@ huastec
 huastecan
 huave
 huavean
+huawei
 hub
 hubb
 hubba
@@ -147632,6 +147707,7 @@ ickier
 ickiest
 ickle
 icky
+icloud
 icod
 icon
 icones
@@ -148014,6 +148090,7 @@ idist
 idistic
 idite
 iditol
+idk
 idle
 idleby
 idled
@@ -148303,6 +148380,7 @@ ikan
 ikary
 ikat
 ike
+ikea
 ikebana
 ikebanas
 ikey
@@ -148311,6 +148389,7 @@ ikhwan
 ikon
 ikona
 ikons
+ikr
 ikra
 il
 ila
@@ -148667,6 +148746,7 @@ ilot
 ilpirra
 ilth
 ilvaite
+ily
 ilya
 ilysanthes
 ilysia
@@ -148674,6 +148754,7 @@ ilysiidae
 ilysioid
 im
 ima
+imac
 image
 imageable
 imaged
@@ -149312,6 +149393,7 @@ immute
 immutilate
 immutual
 immy
+imo
 imogen
 imolinda
 imonium
@@ -153306,6 +153388,7 @@ influenceability
 influenceable
 influenced
 influencer
+influencers
 influences
 influencing
 influencive
@@ -154981,6 +155064,7 @@ inst
 instabilities
 instability
 instable
+instagram
 instal
 install
 installant
@@ -158756,6 +158840,8 @@ iowa
 iowan
 iowans
 iowt
+ipad
+ipads
 ipalnemohuani
 ipecac
 ipecacs
@@ -158765,6 +158851,8 @@ iph
 iphigenia
 iphimedia
 iphis
+iphone
+iphones
 ipid
 ipidae
 ipil
@@ -158974,6 +159062,7 @@ irks
 irksome
 irksomely
 irksomeness
+irl
 irma
 iroha
 irok
@@ -160616,6 +160705,7 @@ ixtle
 ixtles
 ixus
 iyar
+iykyk
 iyo
 izafat
 izar
@@ -162277,6 +162367,7 @@ jixie
 jizya
 jizyah
 jizzen
+jk
 jms
 jnana
 jnanamarga
@@ -162850,8 +162941,10 @@ joysticks
 joyweed
 jozy
 jpeg
+jpg
 jr
 js
+json
 jt
 ju
 juamave
@@ -166834,6 +166927,7 @@ komati
 komatik
 komatiks
 kombu
+kombucha
 kome
 komi
 kominuter
@@ -167034,6 +167128,7 @@ koswite
 kota
 kotal
 kotar
+kotlin
 koto
 kotoite
 kotoko
@@ -167096,6 +167191,7 @@ kozuka
 kpc
 kph
 kpmg
+kpop
 kpuesi
 kpx
 kr
@@ -167280,6 +167376,7 @@ kubachi
 kubanka
 kubba
 kubera
+kubernetes
 kubong
 kubuklion
 kuchean
@@ -173805,6 +173902,7 @@ linkages
 linkboy
 linkboys
 linked
+linkedin
 linkedit
 linkedited
 linkediting
@@ -174744,6 +174842,9 @@ lives
 livesex
 livest
 livestock
+livestream
+livestreamed
+livestreams
 liveth
 livetin
 livetrap
@@ -174821,11 +174922,15 @@ llc
 ller
 lleu
 llew
+llm
+llms
 lloyd
 lludd
 llvm
 llyn
 lm
+lmao
+lmfao
 ln
 lndg
 lnr
@@ -175124,6 +175229,7 @@ lockages
 lockatong
 lockbox
 lockboxes
+lockdown
 locked
 locker
 lockerman
@@ -175547,6 +175653,7 @@ lokiec
 lokindra
 lokman
 lokshen
+lol
 lola
 lolcat
 lolcats
@@ -175591,6 +175698,7 @@ lollygags
 lollypop
 lollypops
 lolo
+lolol
 loma
 lomastome
 lomata
@@ -176431,6 +176539,7 @@ lowings
 lowish
 lowishly
 lowishness
+lowkey
 lowland
 lowlander
 lowlanders
@@ -176531,6 +176640,7 @@ lsc
 lst
 lt
 ltd
+lte
 ltr
 lu
 luau
@@ -177503,6 +177613,7 @@ lyencephalous
 lyery
 lyes
 lyfkie
+lyft
 lygaeid
 lygaeidae
 lygeum
@@ -178074,6 +178185,7 @@ macoma
 macon
 maconite
 maconne
+macos
 macpherson
 macquarie
 macquereau
@@ -182252,6 +182364,7 @@ matawan
 matax
 matboard
 match
+matcha
 matchable
 matchableness
 matchably
@@ -182990,6 +183103,7 @@ mccullough
 mcdaniel
 mcdermott
 mcdonald
+mcdonalds
 mcdonnell
 mcdonough
 mcdowell
@@ -186508,6 +186622,7 @@ metavanadate
 metavanadic
 metavariable
 metavauxite
+metaverse
 metavoltine
 metaxenia
 metaxite
@@ -188520,6 +188635,7 @@ millennialism
 millennialist
 millennialistic
 millennially
+millennials
 millennian
 millenniarism
 millenniary
@@ -188926,6 +189042,7 @@ mindsickness
 mindsight
 mine
 mineable
+minecraft
 mined
 minefield
 minefields
@@ -201224,10 +201341,14 @@ nexum
 nexus
 nexuses
 neyanda
+nfc
+nft
+nfts
 ng
 ngai
 ngaio
 ngapi
+ngl
 ngoko
 ngoma
 ngos
@@ -202319,6 +202440,7 @@ noddling
 noddy
 node
 noded
+nodejs
 nodes
 nodi
 nodiak
@@ -210906,11 +211028,13 @@ nozzles
 np
 npeel
 npfx
+npm
 nr
 nrarucu
 nritta
 ns
 nsec
+nsfw
 nt
 ntfs
 nth
@@ -211529,6 +211653,8 @@ nuzzles
 nuzzling
 nv
 nvidia
+nvm
+nvme
 ny
 nyala
 nyalas
@@ -213344,6 +213470,7 @@ offaling
 offals
 offbeat
 offbeats
+offboarding
 offbreak
 offcast
 offcasts
@@ -214202,6 +214329,7 @@ omentums
 omentuta
 omer
 omers
+omg
 omicron
 omicrons
 omikron
@@ -214434,6 +214562,7 @@ onanist
 onanistic
 onanists
 onboard
+onboarding
 onca
 once
 oncer
@@ -214493,6 +214622,7 @@ ondy
 one
 oneanother
 oneberry
+onedrive
 onefold
 onefoldness
 onegite
@@ -214522,6 +214652,7 @@ oneism
 onement
 oneness
 onenesses
+oneplus
 oner
 onerary
 onerate
@@ -214909,6 +215040,7 @@ oostegite
 oostegitic
 oosterbeek
 oot
+ootd
 ootheca
 oothecae
 oothecal
@@ -225488,6 +225620,7 @@ paleman
 paleness
 palenesses
 palenque
+paleo
 paleoalchemical
 paleoandesite
 paleoanthropic
@@ -239122,6 +239255,7 @@ pintano
 pintanos
 pintas
 pinte
+pinterest
 pintid
 pintle
 pintles
@@ -240883,6 +241017,7 @@ playsomely
 playsomeness
 playstation
 playstead
+playstore
 playstow
 playsuit
 playsuits
@@ -242208,6 +242343,7 @@ pneumotropism
 pneumotyphoid
 pneumotyphus
 pneumoventriculography
+png
 pnigerophobia
 pnigophobia
 pnxt
@@ -246331,6 +246467,7 @@ pouting
 poutingly
 pouts
 pouty
+pov
 poverish
 poverishment
 poverties
@@ -262494,6 +262631,7 @@ ramees
 ramekin
 ramekins
 ramellose
+ramen
 rament
 ramenta
 ramentaceous
@@ -262865,6 +263003,7 @@ ransomfree
 ransoming
 ransomless
 ransoms
+ransomware
 ranstead
 rant
 rantan
@@ -266198,6 +266337,7 @@ reddingite
 reddish
 reddishly
 reddishness
+reddit
 reddition
 redditive
 reddle
@@ -267196,6 +267336,7 @@ refaces
 refacilitate
 refacing
 refaction
+refactor
 refait
 refall
 refallen
@@ -270656,6 +270797,7 @@ replunging
 reply
 replying
 replyingly
+repo
 repocket
 repoint
 repolarization
@@ -270701,6 +270843,7 @@ reportion
 reportorial
 reportorially
 reports
+repos
 reposal
 reposals
 repose
@@ -271840,6 +271983,7 @@ resizes
 resizing
 resketch
 reskew
+reskill
 reskin
 reslander
 reslash
@@ -275784,6 +275928,7 @@ riyal
 riyals
 rizar
 riziform
+rizz
 rizzar
 rizzer
 rizzle
@@ -275925,6 +276070,7 @@ robins
 robinson
 roble
 robles
+roblox
 robocall
 robocalled
 robocalling
@@ -276181,6 +276327,7 @@ roer
 roes
 roestone
 roey
+rofl
 rog
 rogan
 rogation
@@ -276251,6 +276398,7 @@ rokee
 rokelay
 roker
 rokey
+roku
 roky
 rolamite
 rolamites
@@ -278409,6 +278557,7 @@ saad
 saan
 saanen
 saarbrucken
+saas
 sab
 saba
 sabadilla
@@ -284149,6 +284298,7 @@ screensavers
 screenshot
 screenshots
 screensman
+screentime
 screenwise
 screenwork
 screenwriter
@@ -284900,6 +285050,7 @@ scytopetalum
 sd
 sdeath
 sdeign
+sdk
 sdlc
 sdram
 sdrucciola
@@ -286055,6 +286206,7 @@ seleucidian
 seleucidic
 self
 selfadjoint
+selfcare
 selfcide
 selfdom
 selfdoms
@@ -292313,6 +292465,7 @@ sidehead
 sidehill
 sidehills
 sidehold
+sidehustle
 sidekick
 sidekicker
 sidekicks
@@ -292329,6 +292482,9 @@ sidelings
 sidelingwise
 sidelining
 sidelins
+sideload
+sideloaded
+sideloading
 sidelock
 sidelong
 sideman
@@ -296144,6 +296300,7 @@ smartening
 smartens
 smarter
 smartest
+smarthome
 smartie
 smarties
 smarting
@@ -296258,6 +296415,7 @@ smeuse
 smeuth
 smew
 smews
+smh
 smich
 smicker
 smicket
@@ -296704,6 +296862,7 @@ snapback
 snapbacks
 snapbag
 snapberry
+snapchat
 snapdragon
 snapdragons
 snape
@@ -302586,6 +302745,7 @@ sporuloid
 sposh
 sposhy
 spot
+spotify
 spotless
 spotlessly
 spotlessness
@@ -303646,7 +303806,9 @@ sris
 srivatsan
 sruti
 ss
+ssd
 ssed
+ssh
 ssi
 ssing
 ssort
@@ -303694,6 +303856,7 @@ stabilizes
 stabilizing
 stable
 stableboy
+stablecoin
 stabled
 stableful
 stablekeeper
@@ -320356,6 +320519,9 @@ tazza
 tazzas
 tazze
 tb
+tba
+tbd
+tbh
 tbs
 tbsp
 tbssaraglot
@@ -321075,6 +321241,7 @@ telegraphoscope
 telegraphs
 telegraphy
 telegu
+telehealth
 telehydrobarometer
 telei
 teleia
@@ -321333,6 +321500,7 @@ televisors
 televisual
 televocal
 televox
+telework
 telewriter
 telex
 telexed
@@ -323457,6 +323625,7 @@ tezcucan
 tezkere
 tezkirah
 tfr
+tfw
 tg
 tgn
 tgt
@@ -325995,6 +326164,7 @@ thwartwise
 thwite
 thwittle
 thworl
+thx
 thy
 thyestean
 thyestes
@@ -326573,6 +326743,7 @@ tikolosh
 tikoloshe
 tikoor
 tikor
+tiktok
 tikur
 til
 tilaite
@@ -327523,6 +327694,7 @@ tlaco
 tlakluit
 tlapallan
 tlascalan
+tldr
 tlingit
 tln
 tlo
@@ -327535,6 +327707,7 @@ tmeses
 tmesipteris
 tmesis
 tmh
+tmi
 tn
 tng
 tnpk
@@ -329251,8 +329424,10 @@ touchless
 touchline
 touchmark
 touchous
+touchpad
 touchpan
 touchpiece
+touchscreen
 touchstone
 touchstones
 touchup
@@ -331587,6 +331762,7 @@ trellises
 trellising
 trellislike
 trelliswork
+trello
 trema
 tremandra
 tremandraceae
@@ -335053,6 +335229,7 @@ tumblification
 tumbling
 tumblingly
 tumblings
+tumblr
 tumbly
 tumboa
 tumbrel
@@ -336304,6 +336481,7 @@ twyhynde
 twyver
 tx
 txt
+ty
 tyauve
 tybalt
 tyburn
@@ -336766,6 +336944,7 @@ ubbcode
 ubbenite
 ubbonite
 ubc
+uber
 uberant
 uberous
 uberously
@@ -345695,6 +345874,7 @@ unfolds
 unfoldure
 unfoliaged
 unfoliated
+unfollow
 unfollowable
 unfollowed
 unfollowing
@@ -358283,6 +358463,7 @@ upsilons
 upsit
 upsitten
 upsitting
+upskill
 upskip
 upskirt
 upskirts
@@ -358462,6 +358643,7 @@ upupidae
 upupoid
 upvalley
 upvomit
+upvote
 upwaft
 upwafted
 upwafting
@@ -359211,6 +359393,7 @@ usaron
 usation
 usaunce
 usaunces
+usb
 use
 useability
 useable
@@ -361416,6 +361599,7 @@ venizelist
 venkata
 venkisen
 venlin
+venmo
 vennel
 venner
 venoatrial
@@ -364178,6 +364362,9 @@ vlach
 vladimir
 vladislav
 vlei
+vlog
+vlogger
+vlogs
 vlsi
 vmintegral
 vmsize
@@ -364825,6 +365012,7 @@ voyeurweb
 voyeuse
 voyeuses
 vp
+vpn
 vr
 vraic
 vraicker
@@ -367076,6 +367264,7 @@ weazened
 weazeny
 web
 webapp
+webapps
 webbed
 webber
 webbier
@@ -367817,6 +368006,7 @@ weys
 wezen
 wezn
 wf
+wfh
 wg
 wh
 wha
@@ -367951,6 +368141,7 @@ whatnots
 whatre
 whatreck
 whats
+whatsapp
 whatsis
 whatso
 whatsoeer
@@ -369099,6 +369290,7 @@ wifes
 wifeship
 wifething
 wifeward
+wifi
 wifie
 wifiekie
 wifing
@@ -370293,6 +370485,7 @@ wjc
 wk
 wkly
 wl
+wlan
 wlatful
 wlatsome
 wlecche
@@ -371759,6 +371952,7 @@ wyclifian
 wyclifism
 wyclifite
 wycombe
+wyd
 wyde
 wye
 wyes
@@ -371920,6 +372114,7 @@ xarque
 xat
 xaverian
 xavier
+xbox
 xc
 xci
 xcii
@@ -372116,6 +372311,7 @@ xerus
 xeruses
 xhtml
 xi
+xiaomi
 xicak
 xicaque
 xii
@@ -372182,6 +372378,7 @@ xoanona
 xonotlite
 xor
 xosa
+xoxo
 xr
 xray
 xref
@@ -372464,6 +372661,7 @@ yald
 yale
 yalensian
 yali
+yall
 yalla
 yallaer
 yallock
@@ -372823,6 +373021,7 @@ yeelaman
 yeelin
 yeelins
 yees
+yeet
 yeeuch
 yeeuck
 yegg
@@ -373220,6 +373419,7 @@ yolkiness
 yolkless
 yolks
 yolky
+yolo
 yom
 yomer
 yomim
@@ -373331,6 +373531,7 @@ youthsome
 youthtide
 youthwort
 youthy
+youtube
 youve
 youward
 youwards
@@ -373814,6 +374015,7 @@ zelatrix
 zelda
 zelkova
 zelkovas
+zelle
 zelophobia
 zelotic
 zelotypia
@@ -374474,6 +374676,7 @@ zoomechanical
 zoomechanics
 zoomed
 zoomelanin
+zoomer
 zoometric
 zoometrical
 zoometries

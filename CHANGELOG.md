@@ -2,6 +2,11 @@
 
 Dates are when the version was built. The two editions, Orchard (Offline) and Orchard G (Google), always ship together at the same version.
 
+## 1.7 (code 8) — 2026-10-22
+- 53,000 names and places (first names, common surnames, cities, countries) are no longer flagged as typos, and complete when you start them with a capital letter.
+- About 200 more modern, texting and tech words (lol, tbh, wifi, podcast, brand and app names) join the dictionary, and the suggestion ranking.
+- Credits list the new sources (US Census names, GeoNames under CC BY 4.0).
+
 ## 1.6 (code 7) — 2026-10-22
 - Bottom Spacing goes up to 60 pt.
 - Keyboard Height has a fourth size, Extra Tall.

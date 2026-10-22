@@ -8,6 +8,8 @@ import android.content.Context
  * - `words.txt`: ~100,000 real words, most frequent first. Drives completions; the top [RANKED] also rank typo fixes.
  * - `misspellings.txt`: ~4,300 known misspellings and their usual fixes (Wikipedia's list of common misspellings).
  * - `bigrams.txt`: ~237,000 common word pairs with how often each occurs, sorted so a word's followers are one run of lines.
+ * - `names.txt`: ~53,000 first names, common surnames, cities and countries, sorted. Never flagged as typos, and only offered as
+ *   completions when a word is started with a capital letter.
  * - `dictionary.txt`: ~378,000 words, sorted. Decides what counts as a real word. Kept as one byte array and
  *   binary-searched, because a hash set of that many strings would cost tens of megabytes of memory.
  */
@@ -17,6 +19,7 @@ object WordLists {
     @Volatile var frequent: List<String> = emptyList()
         private set
     @Volatile private var dictionary = ByteArray(0)
+    @Volatile private var names = ByteArray(0)
     @Volatile private var ranks: Map<String, Int> = emptyMap()
     @Volatile private var pools: Array<Pool> = emptyArray()
     @Volatile private var fixes: Map<String, String> = emptyMap()
@@ -46,6 +49,7 @@ object WordLists {
                 app.assets.open("dictionary.txt").use { it.readBytes() },
                 fixes,
                 app.assets.open("bigrams.txt").use { it.readBytes() },
+                app.assets.open("names.txt").use { it.readBytes() },
             )
         }.start()
     }
@@ -56,6 +60,7 @@ object WordLists {
         dictionary: ByteArray,
         fixes: Map<String, String> = emptyMap(),
         bigrams: ByteArray = ByteArray(0),
+        names: ByteArray = ByteArray(0),
     ) {
         val rankMap = HashMap<String, Int>(RANKED * 2)
         val words = Array(26) { ArrayList<String>() }
@@ -71,6 +76,7 @@ object WordLists {
         ranks = rankMap
         this.fixes = fixes
         this.bigrams = bigrams
+        this.names = names
         cachedPrev = ""
         cachedNext = emptyList()
         pools = Array(26) { Pool(words[it].toTypedArray(), wordRanks[it].toIntArray()) }
@@ -82,8 +88,12 @@ object WordLists {
     fun pool(letter: Char): Pool? = pools.getOrNull(letter - 'a')
 
     /** Dictionary words starting with [prefix] (any word, however rare), shortest first. */
-    fun dictionaryCompletions(prefix: String, limit: Int): List<String> {
-        val d = dictionary
+    fun dictionaryCompletions(prefix: String, limit: Int): List<String> = completionsIn(dictionary, prefix, limit)
+
+    /** Names and places starting with [prefix] (lowercase), shortest first. Callers capitalise them. */
+    fun nameCompletions(prefix: String, limit: Int): List<String> = completionsIn(names, prefix, limit)
+
+    private fun completionsIn(d: ByteArray, prefix: String, limit: Int): List<String> {
         if (d.isEmpty() || prefix.isEmpty()) return emptyList()
         var i = lowerBound(d, prefix)
         val found = ArrayList<String>()
@@ -147,7 +157,7 @@ object WordLists {
     /** Frequency rank of [word] (0 = most common) if it is among the commonest words, else null. */
     fun rank(word: String): Int? = ranks[word]
 
-    fun contains(lowerWord: String): Boolean = containsSorted(dictionary, lowerWord)
+    fun contains(lowerWord: String): Boolean = containsSorted(dictionary, lowerWord) || containsSorted(names, lowerWord)
 }
 
 /** Whether [word] is one of the newline-terminated, byte-sorted lines of [data]. */

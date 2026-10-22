@@ -8,6 +8,8 @@ Dictionary (what counts as a real word): words from dwyl/english-words (words_al
 
 Word frequency and word pairs: the ranking is derived from Peter Norvig's count_1w.txt and count_2w.txt (norvig.com/ngrams), which come from the Google Web Trillion Word Corpus. Only the ranking is used, not the counts. Norvig's page does not state a separate license for these data files.
 
+Names and places: first names and the 20,000 commonest surnames from the US Census Bureau's 1990 name lists (US government data, public domain). City and country names from GeoNames (geonames.org), licensed under Creative Commons Attribution 4.0 (creativecommons.org/licenses/by/4.0); only the names were used, in lowercase letters. A few hundred modern, texting and tech words were added by hand for this app.
+
 Known misspellings: adapted from Wikipedia's "Lists of common misspellings / For machines" by Wikipedia contributors, licensed under Creative Commons Attribution-ShareAlike 4.0 (creativecommons.org/licenses/by-sa/4.0). Changes made: entries whose "misspelling" is a real word were removed, and where several corrections were listed the most common one was kept. The adapted list is shared under the same license.
 
 FONT
