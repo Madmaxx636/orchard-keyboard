@@ -88,6 +88,7 @@ class KeyboardView(context: Context) : View(context) {
         themePref = Prefs.theme(context)
         look = Look.fromIndex(Prefs.look(context))
         accent = Accents.color(Prefs.accent(context))
+        padBottom = dp(Prefs.bottomSpace(context).toFloat())
         requestLayout()
         rebuild()
     }
@@ -101,7 +102,7 @@ class KeyboardView(context: Context) : View(context) {
     private val padSide = dp(3f)
     private val gapH = dp(6f)
     private val padTop = dp(10f)
-    private val padBottom = dp(6f)
+    private var padBottom = dp(Prefs.DEFAULT_BOTTOM_SPACE.toFloat())
     private var keyH = dp(46f)
     private var gapV = dp(11f)
     private var sugH = dp(44f)
@@ -228,6 +229,8 @@ class KeyboardView(context: Context) : View(context) {
     private val accentRect = RectF()
 
     private var trackpad = false
+    /** Set when holding 123 has already switched to the number pad, so letting go does not also press a key. */
+    private var switchedLayer = false
     private var trackAnchor = 0f
 
     private var deleteCount = 0
@@ -293,7 +296,8 @@ class KeyboardView(context: Context) : View(context) {
                 listener?.onDelete()
                 startDeleteRepeat()
             }
-            KeyType.CHAR -> if (Layouts.accents.containsKey(k.label)) handler.postDelayed(longPress, 380)
+            KeyType.CHAR -> if (layer != Layer.NUMPAD && Prefs.holdForAlternates(context) && Layouts.accents.containsKey(k.label)) handler.postDelayed(longPress, 380)
+            KeyType.MODE_NUM -> if (Prefs.holdForNumpad(context)) handler.postDelayed(longPress, 380)
             KeyType.SPACE, KeyType.EMOJI -> handler.postDelayed(longPress, 420)
             else -> {}
         }
@@ -303,7 +307,7 @@ class KeyboardView(context: Context) : View(context) {
     private fun touchMove(x: Float, y: Float) {
         lastX = x
         lastY = y
-        if (sugDown >= 0 || micDown) return
+        if (sugDown >= 0 || micDown || switchedLayer) return
         if (trackpad) {
             val step = dp(9f)
             val steps = ((x - trackAnchor) / step).toInt()
@@ -323,7 +327,7 @@ class KeyboardView(context: Context) : View(context) {
             return
         }
         val held = pressed
-        if (layer == Layer.LETTERS && held != null && Layouts.flicks.containsKey(held.label) && y - downY > dp(14f)) {
+        if (layer == Layer.LETTERS && Prefs.flickDown(context) && held != null && Layouts.flicks.containsKey(held.label) && y - downY > dp(14f)) {
             // Swiping down on a letter types its number or symbol instead.
             if (!flick) {
                 flick = true
@@ -355,7 +359,7 @@ class KeyboardView(context: Context) : View(context) {
                 if (fire && slotAt(lastX) == sugDown && lastY < sugH) listener?.onSuggestion(sugDown)
             }
             micDown -> if (fire && lastY < sugH && lastX >= barRight - micW) listener?.onMic()
-            trackpad -> {}
+            trackpad || switchedLayer -> {}
             fire && flick && k != null -> listener?.onText(Layouts.flicks.getValue(k.label))
             accentKey != null -> if (fire) {
                 if (menuMode) runMenu(accentIndex) else listener?.onText(accentList[accentIndex])
@@ -369,6 +373,7 @@ class KeyboardView(context: Context) : View(context) {
         accentKey = null
         menuMode = false
         trackpad = false
+        switchedLayer = false
         activeId = -1
         invalidate()
     }
@@ -387,6 +392,11 @@ class KeyboardView(context: Context) : View(context) {
                 accentRect.set(left, k.rect.top - h - dp(6f), left + total, k.rect.top - dp(6f))
                 accentIndex = ((k.rect.centerX() - left) / cell).toInt().coerceIn(0, accentList.size - 1)
                 performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            }
+            KeyType.MODE_NUM -> {
+                switchedLayer = true
+                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                layer = Layer.NUMPAD
             }
             KeyType.SPACE -> {
                 trackpad = true
@@ -428,7 +438,7 @@ class KeyboardView(context: Context) : View(context) {
             KeyType.EMOJI -> layer = Layer.EMOJI
             KeyType.SPACE -> {
                 listener?.onSpace()
-                if (layer != Layer.LETTERS) layer = Layer.LETTERS
+                if (layer == Layer.NUMBERS || layer == Layer.SYMBOLS) layer = Layer.LETTERS
             }
             KeyType.RETURN -> listener?.onReturn()
             KeyType.DELETE -> {}
@@ -762,7 +772,7 @@ class KeyboardView(context: Context) : View(context) {
         when (k.type) {
             KeyType.CHAR -> {
                 drawCentered(c, display(k), cx, cy, sp(col.letterSp), fg, family = col.fontFamily)
-                val hint = if (layer == Layer.LETTERS) Layouts.flicks[k.label] else null
+                val hint = if (layer == Layer.LETTERS && Prefs.flickDown(context)) Layouts.flicks[k.label] else null
                 if (hint != null) drawCentered(c, hint, r.right - dp(7f), r.top + dp(10f), sp(10f), (fg and 0x00FFFFFF) or 0x80000000.toInt())
             }
             KeyType.MODE_NUM, KeyType.MODE_SYM, KeyType.MODE_ABC -> drawCentered(c, k.label, cx, cy, sp(16f), fg)

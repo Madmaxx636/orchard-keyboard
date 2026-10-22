@@ -1,6 +1,6 @@
 package app.orchard.keyboard
 
-enum class Layer { LETTERS, NUMBERS, SYMBOLS, EMOJI }
+enum class Layer { LETTERS, NUMBERS, SYMBOLS, EMOJI, NUMPAD }
 
 enum class Shift { OFF, ON, CAPS }
 
@@ -33,6 +33,13 @@ object Layouts {
             chars("-/:;()$&@\""),
             listOf(Key(KeyType.MODE_SYM, "#+=", 1.5f)) + chars(".,?!'", 1.4f) + Key(KeyType.DELETE, weight = 1.5f),
             bottomRow(Key(KeyType.MODE_ABC, "ABC", 1.3f)),
+        )
+        // A phone-style number pad: reached by holding 123, left with ABC.
+        Layer.NUMPAD -> listOf(
+            chars("123", 2.6f) + Key(KeyType.DELETE, weight = 2.2f),
+            chars("456", 2.6f) + Key(KeyType.CHAR, ".", 2.2f),
+            chars("789", 2.6f) + Key(KeyType.CHAR, "-", 2.2f),
+            listOf(Key(KeyType.MODE_ABC, "ABC", 2.6f), Key(KeyType.CHAR, "0", 2.6f), Key(KeyType.SPACE, "space", 2.6f), Key(KeyType.RETURN, "return", 2.2f)),
         )
         Layer.SYMBOLS -> listOf(
             chars("[]{}#%^*+="),

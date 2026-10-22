@@ -104,8 +104,12 @@ class SettingsActivity : ThemedActivity() {
                 picker("Keyboard Height", "size", listOf("Compact", "Standard", "Tall"), Prefs.size(this)),
                 ui.switchRow("Inter Font", Prefs.useInter(this)) { Prefs.set(this, "use_inter", it); render() },
                 picker("One-Handed Mode", "one_handed", listOf("Off", "Left Hand", "Right Hand"), Prefs.oneHanded(this)),
+                ui.sliderRow("Bottom Spacing", 0, Prefs.MAX_BOTTOM_SPACE, Prefs.bottomSpace(this), { "$it pt" }) {
+                    Prefs.set(this, "bottom_space", it)
+                },
             ),
         )
+        col.addView(ui.footer("Bottom Spacing adds empty room under the last row of keys, which helps if your thumb catches the edge of the screen or the gesture bar. The default is ${Prefs.DEFAULT_BOTTOM_SPACE}."))
         col.addView(
             ui.footer(
                 "Look restyles the keyboard to an era of the iPhone: " + Look.entries.joinToString("; ") { "${it.label} (${it.years})" } +
@@ -131,6 +135,14 @@ class SettingsActivity : ThemedActivity() {
                 toggle("Learn From What I Type", "learn", Prefs.learn(this)),
             ),
         )
+        col.addView(
+            ui.group(
+                toggle("Hold for Accents", "hold_alternates", Prefs.holdForAlternates(this)),
+                toggle("Swipe Down for Numbers", "flick_down", Prefs.flickDown(this)),
+                toggle("Hold 123 for Number Pad", "hold_numpad", Prefs.holdForNumpad(this)),
+            ).apply { (layoutParams as LinearLayout.LayoutParams).topMargin = ui.dpi(16f) },
+        )
+        col.addView(ui.footer("Hold for Accents shows é, ñ, ü and the like when you hold a letter. Swipe Down for Numbers types the small number or symbol on a key. Turn either off if they trigger by accident. Hold 123 opens a phone-style number pad; ABC returns to letters."))
         col.addView(ui.footer("Smart Punctuation turns quotes into curly quotes and two hyphens into a dash."))
 
         col.addView(

@@ -49,6 +49,16 @@ object Prefs {
     /** 0 = off, 1 = keyboard hugs the left edge, 2 = hugs the right edge. */
     fun oneHanded(c: Context) = sp(c).getInt("one_handed", 0)
     fun accent(c: Context) = sp(c).getInt("accent", 0)
+    const val DEFAULT_BOTTOM_SPACE = 6      // dp
+    const val MAX_BOTTOM_SPACE = 40         // dp
+    /** Empty space under the bottom row of keys, in dp (gesture bars and rounded corners can need more). */
+    fun bottomSpace(c: Context) = sp(c).getInt("bottom_space", DEFAULT_BOTTOM_SPACE).coerceIn(0, MAX_BOTTOM_SPACE)
+    /** Holding a letter or punctuation key shows its accents and alternates. */
+    fun holdForAlternates(c: Context) = sp(c).getBoolean("hold_alternates", true)
+    /** Swiping down on a letter types its number or symbol. */
+    fun flickDown(c: Context) = sp(c).getBoolean("flick_down", true)
+    /** Holding the 123 key opens a number pad. */
+    fun holdForNumpad(c: Context) = sp(c).getBoolean("hold_numpad", true)
 
     fun recents(c: Context): List<String> =
         sp(c).getString("recents", "").orEmpty().split(' ').filter { it.isNotBlank() }
