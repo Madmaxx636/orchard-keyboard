@@ -16,13 +16,13 @@ Everything for putting Orchard in front of people. Nothing here has been uploade
 ## Screenshots (`screenshots/`, 720 × 1600, taken on a Moto G Power (2021), Android 16)
 
 **Every keyboard look in both modes.** Each has the whole screen (`keyboard-<look>-<mode>.png`, with the app in the same look) and the keyboard on
-its own (`keyboard-<look>-<mode>-keys.png`, 720 × 474):
+its own (`keyboard-<look>-<mode>-keys.png`, 720 × 536):
 
 | Look | Light | Dark |
 | --- | --- | --- |
-| Flat | `keyboard-ios7-12-light` | `keyboard-ios7-12-dark` |
-| Modern (default) | `keyboard-ios13-25-light` | `keyboard-ios13-25-dark` |
-| Glass | `keyboard-ios26-glass-light` | `keyboard-ios26-glass-dark` |
+| Flat | `keyboard-flat-light` | `keyboard-flat-dark` |
+| Modern (default) | `keyboard-modern-light` | `keyboard-modern-dark` |
+| Glass | `keyboard-glass-light` | `keyboard-glass-dark` |
 
 **Feature shots** (default look, light): `feature-settings-top`, `feature-spelling`, `feature-font-preview`, `feature-sounds`,
 `feature-learned-words`, `feature-emoji`, `feature-accents` (hold a letter), `feature-one-handed`.
