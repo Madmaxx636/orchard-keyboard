@@ -22,6 +22,7 @@ class SpellingTest {
                 File(assets, "bigrams.txt").readBytes(),
                 File(assets, "names.txt").readBytes(),
             )
+            Casing.setData(File(assets, "casing.txt").readLines())
         }
     }
 
@@ -92,6 +93,34 @@ class SpellingTest {
     @Test
     fun handPickedWordsAreInTheFrequencyList() {
         for (w in listOf("lol", "wifi", "youtube", "podcast")) assertTrue("$w", w in WordLists.frequent)
+    }
+
+    @Test
+    fun brandsAcronymsAndPlacesGetTheirCapitals() {
+        assertEquals("YouTube", Casing.fix("youtube"))
+        assertEquals("YouTube", Casing.fix("Youtube"))           // what automatic capitalisation produces
+        assertEquals("iPhone", Casing.fix("iphone"))
+        assertEquals("USB", Casing.fix("usb"))
+        assertEquals("Wi-Fi", Casing.fix("wifi"))
+        assertEquals("Monday", Casing.fix("monday"))
+        assertEquals("Paris", Casing.fix("paris"))
+        assertEquals("Ouagadougou", Casing.fix("ouagadougou"))   // a name that is not an ordinary word
+    }
+
+    @Test
+    fun capitalsYouChoseAreLeftAlone_andEverydayWordsAreNeverCapitalised() {
+        assertNull(Casing.fix("YOUTUBE"))
+        assertNull(Casing.fix("YouTube"))
+        assertNull(Casing.fix("yOuTube"))
+        for (w in listOf("apple", "windows", "march", "ram", "may", "will", "mark", "us", "it", "slack", "chrome", "the")) {
+            assertNull("$w must stay as typed", Casing.fix(w))
+        }
+    }
+
+    @Test
+    fun theSuggestionBarShowsProperCapitals() {
+        assertTrue(Suggestions.forWord("youtu", "").toString() + Suggestions.forWord("iph", ""), Suggestions.forWord("youtu", "").any { it.text == "YouTube" })
+        assertTrue(Suggestions.forWord("iph", "").toString(), Suggestions.forWord("iph", "").any { it.text == "iPhone" })
     }
 
     @Test

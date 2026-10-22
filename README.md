@@ -38,6 +38,9 @@ What the app ships:
 
 - `names.txt`: about 53,000 first names, common surnames, cities and countries (US Census 1990 and GeoNames, see NOTICE.md). They are never
   flagged as typos, and complete only when a word is started with a capital letter. Built by `tools/build_words.py`.
+- `casing.txt`: about 330 words with fixed capitals (brands, acronyms, days, months, languages, countries, big cities), written by hand. `Casing.kt`
+  rewrites a lowercase word to its proper form when you press space (and names in `names.txt` that are not ordinary words get a capital).
+  Words that are also everyday words are left out on purpose. Backspace right after the fix undoes it.
 - `words.txt`: about 97,500 real words, most frequent first. Drives completions; the commonest 50,000 also rank typo fixes.
   Only words that appear in the real-word lists are included, which keeps the web corpus's spam and junk out of suggestions.
   Suggestions are not otherwise filtered for offensive words.

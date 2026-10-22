@@ -201,6 +201,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
         val sentenceStart = trimmed.isEmpty() || trimmed.last() in ".!?\n"
         val prev = previousWord(before.dropLast(word.length))
         var fixed = AutoCorrect.fix(word)
+            ?: Casing.fix(word)
             ?: Spelling.contextFix(word, sentenceStart, prev)
             ?: Spelling.correct(word, sentenceStart, prev)
             ?: return null

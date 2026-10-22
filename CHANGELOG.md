@@ -2,6 +2,11 @@
 
 Dates are when the version was built. The two editions, Orchard (Offline) and Orchard G (Google), always ship together at the same version.
 
+## 1.8 (code 9) — 2026-10-22
+- Proper capitalisation: type youtube, iphone, usb, wifi, monday, paris or a place name in lowercase and it becomes YouTube, iPhone, USB, Wi-Fi, Monday, Paris. The suggestion bar shows the right capitals too.
+- Only words typed in lowercase (or with just a first capital) are changed; ALL CAPS and your own mixed case are left alone. Words that are also everyday words (apple, windows, march, ram) are never capitalised. Backspace right after a fix puts back what you typed.
+- Hand-picked brand and everyday words rank higher in suggestions (type iph and iPhone appears).
+
 ## 1.7 (code 8) — 2026-10-22
 - 53,000 names and places (first names, common surnames, cities, countries) are no longer flagged as typos, and complete when you start them with a capital letter.
 - About 200 more modern, texting and tech words (lol, tbh, wifi, podcast, brand and app names) join the dictionary, and the suggestion ranking.

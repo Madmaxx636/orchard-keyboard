@@ -62,9 +62,9 @@ for l in read_lines(data / "count_1w.txt"):
 ranked = [w for w in (assets / "words.txt").read_text().split("\n") if w]
 have = set(ranked)
 new = sorted((w for w in extra if w not in have), key=lambda w: -counts.get(w, 0))
-FLOOR = 200_000          # words missing from Norvig's list rank like a word seen this often
+FLOOR = 1_000_000        # a hand-picked word ranks at least like a word seen this often in Norvig's counts
 for w in new:
-    c = counts.get(w, FLOOR)
+    c = max(counts.get(w, 0), FLOOR)   # hand-picked words are everyday words, so never rank them below this
     # first index whose word is rarer than w (the list is close to count order, so scan from a bisect estimate)
     lo, hi = 0, len(ranked)
     while lo < hi:

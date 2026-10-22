@@ -65,6 +65,7 @@ object Suggestions {
     }
 
     private fun matchCase(typed: String, candidate: String): String = when {
+        !(typed.length > 1 && typed.all { it.isUpperCase() }) && Casing.cased(candidate.lowercase()) != null -> Casing.cased(candidate.lowercase())!!
         typed.length > 1 && typed.all { it.isUpperCase() } -> candidate.uppercase()
         typed.first().isUpperCase() -> candidate.replaceFirstChar { it.uppercase() }
         else -> candidate

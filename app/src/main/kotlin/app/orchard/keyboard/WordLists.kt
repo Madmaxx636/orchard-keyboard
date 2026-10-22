@@ -36,6 +36,7 @@ object WordLists {
     fun init(context: Context) {
         if (ready) return
         val app = context.applicationContext
+        Casing.init(app)
         Thread {
             val list = app.assets.open("words.txt").bufferedReader().useLines { lines ->
                 lines.map { it.trim() }.filter { it.isNotEmpty() }.toList()
@@ -156,6 +157,9 @@ object WordLists {
 
     /** Frequency rank of [word] (0 = most common) if it is among the commonest words, else null. */
     fun rank(word: String): Int? = ranks[word]
+
+    /** A name or place that is not an ordinary word, so it can safely be capitalised wherever it appears. */
+    fun isNameOnly(lowerWord: String): Boolean = containsSorted(names, lowerWord) && !containsSorted(dictionary, lowerWord)
 
     fun contains(lowerWord: String): Boolean = containsSorted(dictionary, lowerWord) || containsSorted(names, lowerWord)
 }
