@@ -2,6 +2,9 @@
 
 Dates are when the version was built. The two editions, Orchard (Offline) and Orchard G (Google), always ship together at the same version.
 
+## 1.9 (code 10) — 2026-10-22
+- Common first names (about 640, from the US Census) get a capital when typed in lowercase: john becomes John, maria becomes Maria. Names that are also everyday words (mark, grace, rose, frank, bill, will, hope, dawn, jack and more) are left as typed. The list of those is `tools/ambiguous_names.txt`.
+
 ## 1.8 (code 9) — 2026-10-22
 - Proper capitalisation: type youtube, iphone, usb, wifi, monday, paris or a place name in lowercase and it becomes YouTube, iPhone, USB, Wi-Fi, Monday, Paris. The suggestion bar shows the right capitals too.
 - Only words typed in lowercase (or with just a first capital) are changed; ALL CAPS and your own mixed case are left alone. Words that are also everyday words (apple, windows, march, ram) are never capitalised. Backspace right after a fix puts back what you typed.

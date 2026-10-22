@@ -1,0 +1,5 @@
+# First names that are also ordinary English words (or close to it). They are never capitalised automatically, because the
+# keyboard cannot tell "mark" the name from "mark" the word. One lowercase word per line or several per line.
+mark frank earl jack don bill jay ray max guy dean gene pat dale glen wade lee angel lance chad randy terry
+carol jean rose robin sherry grace ruby dawn holly pearl joy faith hope violet daisy iris amber crystal ginger kay penny misty sandy brandy sue bonnie
+will may june april grant art bob rob ed rich major young long man lane page king duke drew chase miles sunny rusty dusty buddy junior

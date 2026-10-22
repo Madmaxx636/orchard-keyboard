@@ -108,6 +108,15 @@ class SpellingTest {
     }
 
     @Test
+    fun commonFirstNamesGetACapital_butNamesThatAreAlsoWordsDoNot() {
+        for ((typed, want) in listOf("john" to "John", "maria" to "Maria", "michael" to "Michael", "Sarah".lowercase() to "Sarah", "jose" to "Jose")) {
+            assertEquals(want, Casing.fix(typed))
+        }
+        for (w in listOf("mark", "grace", "rose", "frank", "will", "bill", "jack", "hope", "dawn", "ruby", "grant")) assertNull("$w stays as typed", Casing.fix(w))
+        assertTrue(Suggestions.forWord("joh", "").any { it.text == "John" })
+    }
+
+    @Test
     fun capitalsYouChoseAreLeftAlone_andEverydayWordsAreNeverCapitalised() {
         assertNull(Casing.fix("YOUTUBE"))
         assertNull(Casing.fix("YouTube"))
