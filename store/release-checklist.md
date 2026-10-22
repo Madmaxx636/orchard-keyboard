@@ -13,7 +13,7 @@ What is ready, what is not, and what only you can decide. Nothing here has been 
 
 ## Decide before releasing publicly
 1. ~~Source license.~~ Done: MIT, see `LICENSE`.
-2. **Apple trademarks.** Partly done: the five looks are now named Classic, Gradient, Flat, Modern and Glass, and the Credits screen and store text keep the
+2. **Apple trademarks.** Partly done: the three looks are named Flat, Modern and Glass, and the Credits screen and store text keep the
    "not affiliated with Apple" disclaimer. The text still says the keyboard is "modelled on" and "inspired by" the iPhone keyboard, and the app imitates
    Apple's design, which a store could still refuse. Avoid "iPhone" and "iOS" in the app title and icon. For GitHub or F-Droid the risk is lower than for
    Google Play. This is a legal question I cannot settle.

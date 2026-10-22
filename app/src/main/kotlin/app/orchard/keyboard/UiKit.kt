@@ -101,28 +101,6 @@ class UiTheme(val dark: Boolean, val accent: Int, val look: Look = Look.DEFAULT)
                 searchFill = if (dark) c(0xFF1C1C1E) else c(0xFFE0E0E5)
                 switchOff = if (dark) c(0xFF39393D) else c(0xFFE9E9EA)
             }
-            Look.ORIGINAL, Look.SKEUOMORPHIC -> {
-                val original = look == Look.ORIGINAL
-                pinstripe = true
-                pageTop = if (dark) c(0xFF2A2E35) else c(0xFFC9CFD7); pageBottom = pageTop
-                pinstripeLine = if (dark) c(0xFF24272D) else c(0xFFC0C7D0)
-                card = if (dark) c(0xFF3E434C) else c(0xFFFFFFFF); sheet = card
-                cardRadiusDp = 8f; sheetRadiusDp = 8f; groupMarginDp = 10f
-                cardBorder = if (dark) c(0xFF15171B) else c(0xFFABABAB); cardBorderDp = 1f
-                separator = if (dark) c(0xFF2B2F36) else c(0xFFD4D4D4); separatorInsetDp = 0f
-                rowBold = true
-                label = if (dark) c(0xFFFFFFFF) else c(0xFF000000)
-                secondary = if (dark) c(0xFFC4CBD7) else c(0xFF3F4960)
-                headerColor = if (dark) c(0xFFD2D8E2) else c(0xFF3F4960); headerBold = true; headerShadow = !dark
-                titleBar = true
-                barTop = when { dark && original -> c(0xFF4F5B70); dark -> c(0xFF59616F); original -> c(0xFF7F95B6); else -> c(0xFF8FA3C0) }
-                barBottom = when { dark && original -> c(0xFF2A3345); dark -> c(0xFF323844); original -> c(0xFF4B6890); else -> c(0xFF57729A) }
-                barText = c(0xFFFFFFFF)
-                pressed = if (dark) c(0xFF4A505B) else c(0xFFD9E4F7)
-                searchFill = if (dark) c(0xFF33373E) else c(0xFFDDE2E8)
-                switchOff = if (dark) c(0xFF4B505A) else c(0xFFE0E0E0)
-                switchStyle = SwitchStyle.CLASSIC
-            }
             Look.GLASS -> {
                 pageTop = if (dark) c(0xFF0D0F15) else c(0xFFE7EEF9); pageBottom = if (dark) c(0xFF1A1625) else c(0xFFF4E9F3)
                 card = if (dark) c(0x1AFFFFFF) else c(0xB8FFFFFF); sheet = if (dark) c(0xFF25262D) else c(0xFFF7F8FC)
@@ -221,7 +199,7 @@ class Ui(private val context: Context, val theme: UiTheme) {
         background = barBackground()
         addView(
             text(s, 18f, theme.barText, bold = true).apply {
-                if (theme.headerShadow || theme.look == Look.ORIGINAL || theme.look == Look.SKEUOMORPHIC) {
+                if (theme.headerShadow) {
                     setShadowLayer(1f, 0f, -dp(1f), 0xAA000000.toInt())
                 }
                 gravity = Gravity.CENTER

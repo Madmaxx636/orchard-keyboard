@@ -98,10 +98,10 @@ class SettingsActivity : ThemedActivity() {
         col.addView(ui.header("Appearance"))
         col.addView(
             ui.group(
-                picker("Keyboard Look", "look", Look.entries.map { it.label }, Prefs.look(this)),
+                picker("Keyboard Look", "look2", Look.entries.map { it.label }, Prefs.look(this)),
                 picker("Theme", "theme", listOf("System", "Light", "Dark"), Prefs.theme(this)),
                 picker("Accent Color", "accent", Accents.names, Prefs.accent(this), dots = Accents.colors.toList()),
-                picker("Keyboard Height", "size", listOf("Compact", "Standard", "Tall"), Prefs.size(this)),
+                picker("Keyboard Height", "size", listOf("Compact", "Standard", "Tall", "Extra Tall"), Prefs.size(this)),
                 ui.switchRow("Inter Font", Prefs.useInter(this)) { Prefs.set(this, "use_inter", it); render() },
                 picker("One-Handed Mode", "one_handed", listOf("Off", "Left Hand", "Right Hand"), Prefs.oneHanded(this)),
                 ui.sliderRow("Bottom Spacing", 0, Prefs.MAX_BOTTOM_SPACE, Prefs.bottomSpace(this), { "$it pt" }) {

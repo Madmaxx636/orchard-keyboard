@@ -32,55 +32,8 @@ class KeyStyle(
     val accentReturn: Boolean = true,
 )
 
-/**
- * The visual eras of the iPhone keyboard. Each is an approximation drawn from memory, not a copy, and each has a light
- * and a dark (iOS called it "alert") variant; the early glossy eras only ever had one palette, so their "light" is that
- * palette and their "dark" is the black variant.
- */
+/** The keyboard's visual styles. Each is an approximation drawn from memory, not a copy, and has a light and a dark variant. */
 enum class Look(val label: String, val years: String, private val light: KeyStyle, private val dark: KeyStyle) {
-    ORIGINAL(
-        "Classic", "2007–2009",
-        // After Apple's iPhone OS 3.0 keyboard: a dark slate-blue board, pale grey letter keys, darker blue-grey function keys.
-        light = KeyStyle(
-            bg = 0xFF4A5164.toInt(), bgBottom = 0xFF2D3341.toInt(),
-            key = 0xFFF3F4F6.toInt(), keyBottom = 0xFFC8CCD3.toInt(),
-            special = 0xFF727A8D.toInt(), specialBottom = 0xFF444B5C.toInt(),
-            shadow = 0xFF14171D.toInt(), shadowDyDp = 1.5f,
-            text = 0xFF15171A.toInt(), specialText = 0xFFFFFFFF.toInt(), onBg = 0xFFFFFFFF.toInt(),
-            divider = 0x33FFFFFF, border = 0xFF171A21.toInt(), borderWidthDp = 0.6f,
-            gloss = true, radiusDp = 3.5f, fontFamily = "sans-serif-medium", letterSp = 23f, accentReturn = false,
-        ),
-        dark = KeyStyle(
-            bg = 0xFF16181C.toInt(), bgBottom = 0xFF0A0B0D.toInt(),
-            key = 0xFF6A6F79.toInt(), keyBottom = 0xFF3A3E46.toInt(),
-            special = 0xFF3A3E46.toInt(), specialBottom = 0xFF1E2127.toInt(),
-            shadow = 0xFF000000.toInt(), shadowDyDp = 1.5f,
-            text = 0xFFFFFFFF.toInt(), specialText = 0xFFFFFFFF.toInt(), onBg = 0xFFFFFFFF.toInt(),
-            divider = 0x33FFFFFF, border = 0xFF000000.toInt(), borderWidthDp = 0.7f,
-            gloss = true, radiusDp = 3.5f, fontFamily = "sans-serif-medium", letterSp = 23f, accentReturn = false,
-        ),
-    ),
-    SKEUOMORPHIC(
-        "Gradient", "2010–2012",
-        light = KeyStyle(
-            bg = 0xFF626A76.toInt(), bgBottom = 0xFF40464F.toInt(),
-            key = 0xFFFBFBFC.toInt(), keyBottom = 0xFFCDD0D6.toInt(),
-            special = 0xFF9AA2AF.toInt(), specialBottom = 0xFF6F7786.toInt(),
-            shadow = 0xFF1B1E24.toInt(), shadowDyDp = 1.5f,
-            text = 0xFF202124.toInt(), specialText = 0xFFFFFFFF.toInt(), onBg = 0xFFFFFFFF.toInt(),
-            divider = 0x33FFFFFF, border = 0x66262A31, borderWidthDp = 0.6f,
-            gloss = true, radiusDp = 4.5f, fontFamily = "sans-serif-medium", letterSp = 23f, accentReturn = false,
-        ),
-        dark = KeyStyle(
-            bg = 0xFF202226.toInt(), bgBottom = 0xFF0E0F12.toInt(),
-            key = 0xFF5C6068.toInt(), keyBottom = 0xFF34373D.toInt(),
-            special = 0xFF34373D.toInt(), specialBottom = 0xFF1B1D21.toInt(),
-            shadow = 0xFF000000.toInt(), shadowDyDp = 1.5f,
-            text = 0xFFFFFFFF.toInt(), specialText = 0xFFFFFFFF.toInt(), onBg = 0xFFFFFFFF.toInt(),
-            divider = 0x33FFFFFF, border = 0x99000000.toInt(), borderWidthDp = 0.6f,
-            gloss = true, radiusDp = 4.5f, fontFamily = "sans-serif-medium", letterSp = 23f, accentReturn = false,
-        ),
-    ),
     FLAT(
         "Flat", "2013–2018",
         light = KeyStyle(

@@ -91,9 +91,9 @@ class LooksTest {
 
     @Test
     fun looksAreDistinctAndTheIndexLookupIsSafe() {
-        assertEquals(5, Look.entries.size)
-        assertEquals(5, Look.entries.map { it.label }.toSet().size)
-        assertEquals(Look.ORIGINAL, Look.fromIndex(-4))
+        assertEquals(3, Look.entries.size)
+        assertEquals(3, Look.entries.map { it.label }.toSet().size)
+        assertEquals(Look.FLAT, Look.fromIndex(-4))
         assertEquals(Look.GLASS, Look.fromIndex(99))
         assertEquals(Look.MODERN, Look.fromIndex(Look.DEFAULT.ordinal))
         // No two looks may be drawn the same: some difference in colours, shape or lettering in each mode.
@@ -104,39 +104,12 @@ class LooksTest {
     }
 
     @Test
-    fun theGlossyErasHaveGradientsAndGloss_theFlatOnesDoNot() {
-        for (look in listOf(Look.ORIGINAL, Look.SKEUOMORPHIC)) for (dark in listOf(false, true)) {
-            val s = look.style(dark)
-            assertTrue("$look gradient", s.keyBottom != null && s.bgBottom != null)
-            assertTrue("$look gloss", s.gloss)
-        }
+    fun noLookUsesGradientsOrGloss_andGlassIsRounder() {
         for (look in listOf(Look.FLAT, Look.MODERN)) {
             assertEquals(null, look.style(false).keyBottom)
             assertEquals(false, look.style(false).gloss)
         }
         assertTrue(Look.GLASS.style(false).radiusDp > Look.MODERN.style(false).radiusDp)    // glass keys are rounder
-        assertTrue(Look.ORIGINAL.style(false).radiusDp < Look.MODERN.style(false).radiusDp)  // the original ones were squarer
-    }
-
-    @Test
-    fun theEarlyErasDrawTheReturnKeyLikeOtherFunctionKeys_theRestUseTheAccent() {
-        for (dark in listOf(false, true)) {
-            assertEquals(false, Look.ORIGINAL.style(dark).accentReturn)
-            assertEquals(false, Look.SKEUOMORPHIC.style(dark).accentReturn)
-            for (look in listOf(Look.FLAT, Look.MODERN, Look.GLASS)) assertEquals(true, look.style(dark).accentReturn)
-        }
-    }
-
-    @Test
-    fun iPhoneOs3KeyboardMatchesTheReferenceDescription() {
-        val s = Look.ORIGINAL.style(false)
-        // dark slate-blue board
-        assertTrue(luminance(s.bg) < 0.1)
-        // pale grey letter keys with near-black letters
-        assertTrue(luminance(s.key) > 0.8 && luminance(s.keyBottom!!) > 0.5)
-        assertTrue(luminance(s.text) < 0.02)
-        // function keys clearly darker than letter keys, with white labels
-        assertTrue(luminance(s.specialBottom!!) < luminance(s.keyBottom!!) / 3)
-        assertEquals(0xFFFFFFFF.toInt(), s.specialText)
+        for (dark in listOf(false, true)) for (look in Look.entries) assertEquals(true, look.style(dark).accentReturn)
     }
 }

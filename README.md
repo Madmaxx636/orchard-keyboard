@@ -85,8 +85,6 @@ Settings → Appearance → **Keyboard Look** restyles the keyboard, and this ap
 
 | Look | Years | Keyboard | App |
 | --- | --- | --- | --- |
-| Classic | 2007–2009 | dark slate-blue board, glossy pale keys, dark blue-grey function keys, no coloured return key (tuned to a reference screenshot of iPhone OS 3.0) | pinstripe page, steel-blue title bar, bold rows, ON/OFF switch |
-| Gradient | 2010–2012 | glossy keys on a slate board | pinstripe page, blue title bar, ON/OFF switch |
 | Flat | 2013–2018 | flat keys, thin lettering | flat full-width rows, title bar |
 | Modern | 2019–2025 | today's keyboard (the default) | grouped rounded rows, large title |
 | Glass | 2025 | translucent rounded keys with light edges | soft gradient page, glass cards, wide capsule switch |

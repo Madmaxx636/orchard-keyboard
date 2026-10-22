@@ -24,12 +24,10 @@ It is built to be private. Orchard asks Android for no permissions at all, has n
 
 LOOKS FOR EVERY ERA
 Pick how it looks, for the keyboard and for the app itself:
-• Classic (2007): glossy keys on a dark slate board
-• Gradient: gradient keys and a steel-blue title bar
 • Flat: flat keys and thin lettering
 • Modern: today's familiar look (the default)
 • Glass: translucent, rounded keys
-Each look has a light and a dark version, five accent colors, three keyboard heights, and a one-handed mode for left or right.
+Each look has a light and a dark version, five accent colors, four keyboard heights, and a one-handed mode for left or right.
 
 SPELLING THAT READS WHAT YOU TYPE
 • Fixes about 4,400 well-known misspellings and contractions as you type
@@ -66,7 +64,7 @@ Set up in two taps: open Orchard, tap Enable Keyboard, then Switch Keyboard.
 
 **What's new** (291/500)
 ```
-Choose how Orchard looks: five looks, from the glossy 2007 style to translucent glass, for the keyboard and the app. Inter font with a live preview, click sounds you can tune, learned words you can review and remove, smarter spelling that reads the word before, and a Credits & Licenses screen.
+Choose how Orchard looks: three looks, from flat to translucent glass, for the keyboard and the app. Inter font with a live preview, click sounds you can tune, learned words you can review and remove, smarter spelling that reads the word before, and a Credits & Licenses screen.
 ```
 
 ## Orchard G (Google edition)

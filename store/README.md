@@ -20,8 +20,6 @@ its own (`keyboard-<look>-<mode>-keys.png`, 720 × 474):
 
 | Look | Light | Dark |
 | --- | --- | --- |
-| Classic | `keyboard-ios1-3-light` | `keyboard-ios1-3-dark` |
-| Gradient | `keyboard-ios4-6-light` | `keyboard-ios4-6-dark` |
 | Flat | `keyboard-ios7-12-light` | `keyboard-ios7-12-dark` |
 | Modern (default) | `keyboard-ios13-25-light` | `keyboard-ios13-25-dark` |
 | Glass | `keyboard-ios26-glass-light` | `keyboard-ios26-glass-dark` |

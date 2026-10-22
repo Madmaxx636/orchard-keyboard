@@ -92,8 +92,6 @@ class UiThemeTest {
         for (dark in listOf(false, true)) for (a in Look.entries) for (b in Look.entries) {
             if (a != b) assertNotEquals("$a vs $b (dark=$dark)", signature(UiTheme(dark, 0, a)), signature(UiTheme(dark, 0, b)))
         }
-        assertEquals(SwitchStyle.CLASSIC, UiTheme(false, 0, Look.ORIGINAL).switchStyle)
-        assertEquals(SwitchStyle.CLASSIC, UiTheme(false, 0, Look.SKEUOMORPHIC).switchStyle)
         assertEquals(SwitchStyle.GLASS, UiTheme(false, 0, Look.GLASS).switchStyle)
         assertTrue(UiTheme(false, 0, Look.GLASS).cardRadiusDp > UiTheme(false, 0, Look.MODERN).cardRadiusDp)
         assertEquals(0f, UiTheme(false, 0, Look.FLAT).cardRadiusDp, 0f)           // iOS 7 to 12 rows run edge to edge

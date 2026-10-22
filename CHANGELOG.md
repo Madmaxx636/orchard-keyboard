@@ -2,6 +2,13 @@
 
 Dates are when the version was built. The two editions, Orchard (Offline) and Orchard G (Google), always ship together at the same version.
 
+## 1.6 (code 7) — 2026-10-22
+- Bottom Spacing goes up to 60 pt.
+- Keyboard Height has a fourth size, Extra Tall.
+- Bigger keys: taller standard keys, wider keys with slimmer gaps.
+- Only three looks remain: Flat, Modern and Glass. A phone set to Flat, Modern or Glass keeps its look; Classic and Gradient fall back to Modern.
+- Swipe Down for Numbers and Hold for Accents are now off by default, and the swipe needs a longer, straighter pull, so a slipping thumb cannot type a number or symbol. Turn them on under Settings → Typing.
+
 ## 1.5 (code 6) — 2026-10-15
 
 - Bottom Spacing slider (0 to 40 pt) for room under the last row of keys.

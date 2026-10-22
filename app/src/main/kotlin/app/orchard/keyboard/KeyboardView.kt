@@ -84,7 +84,7 @@ class KeyboardView(context: Context) : View(context) {
 
     fun applyPrefs() {
         oneHanded = Prefs.oneHanded(context)
-        sizeScale = when (Prefs.size(context)) { 0 -> 0.88f; 2 -> 1.12f; else -> 1f }
+        sizeScale = when (Prefs.size(context)) { 0 -> 0.9f; 2 -> 1.12f; 3 -> 1.25f; else -> 1f }
         themePref = Prefs.theme(context)
         look = Look.fromIndex(Prefs.look(context))
         accent = Accents.color(Prefs.accent(context))
@@ -99,8 +99,8 @@ class KeyboardView(context: Context) : View(context) {
     private fun dp(v: Float) = v * density
     private fun sp(v: Float) = v * resources.displayMetrics.scaledDensity
 
-    private val padSide = dp(3f)
-    private val gapH = dp(6f)
+    private val padSide = dp(2f)
+    private val gapH = dp(4.5f)
     private val padTop = dp(10f)
     private var padBottom = dp(Prefs.DEFAULT_BOTTOM_SPACE.toFloat())
     private var keyH = dp(46f)
@@ -116,7 +116,7 @@ class KeyboardView(context: Context) : View(context) {
 
     private fun updateMetrics() {
         val land = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        keyH = dp(if (land) 34f else 46f) * sizeScale
+        keyH = dp(if (land) 36f else 50f) * sizeScale
         gapV = dp(if (land) 7f else 11f)
         sugH = dp(if (land) 36f else 44f)
     }
@@ -218,6 +218,7 @@ class KeyboardView(context: Context) : View(context) {
     private var sugDown = -1
     private var micDown = false
     private var flick = false
+    private var downX = 0f
     private var downY = 0f
     private var lastX = 0f
     private var lastY = 0f
@@ -283,6 +284,7 @@ class KeyboardView(context: Context) : View(context) {
     private fun touchDown(x: Float, y: Float) {
         lastX = x
         lastY = y
+        downX = x
         downY = y
         if (y < sugH) {
             if (showMic && x >= barRight - micW) micDown = true else sugDown = slotAt(x)
@@ -327,7 +329,7 @@ class KeyboardView(context: Context) : View(context) {
             return
         }
         val held = pressed
-        if (layer == Layer.LETTERS && Prefs.flickDown(context) && held != null && Layouts.flicks.containsKey(held.label) && y - downY > dp(14f)) {
+        if (layer == Layer.LETTERS && Prefs.flickDown(context) && held != null && Layouts.flicks.containsKey(held.label) && y - downY > dp(30f) && kotlin.math.abs(x - downX) < (y - downY) * 0.5f) {
             // Swiping down on a letter types its number or symbol instead.
             if (!flick) {
                 flick = true
