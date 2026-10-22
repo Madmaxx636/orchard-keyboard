@@ -2,6 +2,10 @@
 
 Dates are when the version was built. The two editions, Orchard (Offline) and Orchard G (Google), always ship together at the same version.
 
+## 1.11 (code 12) — 2026-10-22
+- Faster suggestions: completions are found by binary search in an alphabetical copy of the word list instead of scanning all 97,000 words on every key. On a laptop, ordinary typing went from about 14 ms to about 4 ms across a set of test words, and rare prefixes (where nothing matches) from 1 to 2 ms down to under 0.1 ms.
+- Smoother drawing: the keyboard no longer looks up its font, reads settings or rebuilds its gradients on every frame; they are kept and refreshed only when a setting changes. A frame of keys takes about 2 ms to draw on the test phone.
+
 ## 1.10 (code 11) — 2026-10-22
 - Common surnames (about 900 more, from the US Census) get a capital when typed in lowercase: smith becomes Smith, mcdonald becomes McDonald, obrien becomes O'Brien. Surnames that are also everyday words (baker, cook, white, brown, king, stone, price, burns and more) are left as typed.
 

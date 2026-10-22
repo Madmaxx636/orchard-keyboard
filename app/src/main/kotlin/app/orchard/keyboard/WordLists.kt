@@ -20,6 +20,9 @@ object WordLists {
         private set
     @Volatile private var dictionary = ByteArray(0)
     @Volatile private var names = ByteArray(0)
+    /** The frequency list in alphabetical order, with each word's place in the frequency list, for finding completions of a prefix. */
+    @Volatile private var alpha: Array<String> = emptyArray()
+    @Volatile private var alphaRank = IntArray(0)
     @Volatile private var ranks: Map<String, Int> = emptyMap()
     @Volatile private var pools: Array<Pool> = emptyArray()
     @Volatile private var fixes: Map<String, String> = emptyMap()
@@ -81,12 +84,55 @@ object WordLists {
         cachedPrev = ""
         cachedNext = emptyList()
         pools = Array(26) { Pool(words[it].toTypedArray(), wordRanks[it].toIntArray()) }
+        val order = list.indices.sortedWith { a, b -> list[a].compareTo(list[b]) }
+        alphaRank = IntArray(order.size) { order[it] }
+        alpha = Array(order.size) { list[order[it]] }
         this.dictionary = dictionary
         frequent = list   // assigned last: with the dictionary, its being non-empty is the "ready" signal
     }
 
     /** Common words starting with [letter], most frequent first. */
     fun pool(letter: Char): Pool? = pools.getOrNull(letter - 'a')
+
+    /**
+     * The [limit] most frequent words that start with [prefix] (lowercase) and are longer than it, most frequent first.
+     * Found by binary search in the alphabetical copy of the list, so the cost depends on how many words share the prefix,
+     * not on the size of the whole list.
+     */
+    fun completions(prefix: String, limit: Int): List<String> {
+        val a = alpha
+        if (a.isEmpty() || prefix.isEmpty()) return emptyList()
+        var lo = 0
+        var hi = a.size
+        while (lo < hi) {
+            val mid = (lo + hi) ushr 1
+            if (a[mid] < prefix) lo = mid + 1 else hi = mid
+        }
+        var end = lo
+        while (end < a.size && a[end].startsWith(prefix)) end++
+        val frequentList = frequent
+        // A short prefix matches thousands of words, but then the first matches in frequency order are found almost at once.
+        if (end - lo > 1500) {
+            val out = ArrayList<String>(limit)
+            for (w in frequentList) {
+                if (w.length > prefix.length && w.startsWith(prefix)) {
+                    out += w
+                    if (out.size == limit) break
+                }
+            }
+            return out
+        }
+        val ranks = alphaRank
+        // Keep the best [limit] ranks seen so far in a max-heap.
+        val heap = java.util.PriorityQueue<Int>(limit + 1, compareByDescending { it })
+        for (i in lo until end) {
+            if (a[i].length > prefix.length) {
+                heap.add(ranks[i])
+                if (heap.size > limit) heap.poll()
+            }
+        }
+        return heap.sorted().map { frequentList[it] }
+    }
 
     /** Dictionary words starting with [prefix] (any word, however rare), shortest first. */
     fun dictionaryCompletions(prefix: String, limit: Int): List<String> = completionsIn(dictionary, prefix, limit)

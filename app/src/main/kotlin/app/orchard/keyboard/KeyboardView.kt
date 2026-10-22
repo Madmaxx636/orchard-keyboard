@@ -81,6 +81,9 @@ class KeyboardView(context: Context) : View(context) {
     private var themePref = 0
     private var look = Look.DEFAULT
     private var accent = 0xFF007AFF.toInt()
+    // Read once per settings change instead of on every frame.
+    private var showPopups = true
+    private var interOn = true
 
     fun applyPrefs() {
         oneHanded = Prefs.oneHanded(context)
@@ -88,6 +91,10 @@ class KeyboardView(context: Context) : View(context) {
         themePref = Prefs.theme(context)
         look = Look.fromIndex(Prefs.look(context))
         accent = Accents.color(Prefs.accent(context))
+        showPopups = Prefs.popups(context)
+        interOn = Prefs.useInter(context)
+        faces.clear()
+        gradients.clear()
         padBottom = dp(Prefs.bottomSpace(context).toFloat())
         requestLayout()
         rebuild()
@@ -188,7 +195,7 @@ class KeyboardView(context: Context) : View(context) {
     private fun shade(c: Canvas, r: RectF, top: Int, bottom: Int?, radius: Float) {
         if (bottom != null) {
             fill.color = OPAQUE        // the gradient carries its own (possibly translucent) colours
-            fill.shader = LinearGradient(r.left, r.top, r.left, r.bottom, top, bottom, Shader.TileMode.CLAMP)
+            fill.shader = gradient(r.top, r.bottom, top, bottom)
         } else {
             fill.shader = null
             fill.color = top
@@ -643,13 +650,31 @@ class KeyboardView(context: Context) : View(context) {
     }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
 
+    /** Typefaces already looked up, by weight and optical size, so drawing does not search for one every time. */
+    private val faces = HashMap<Int, Typeface>()
+    private fun face(weight: Int, opsz: Float): Typeface {
+        val key = weight * 100 + Fonts.clampOpsz(opsz).toInt()
+        return faces.getOrPut(key) { Fonts.get(context, weight, opsz) }
+    }
+
+    private class GradientKey(val top: Int, val bottom: Int, val y1: Float, val y2: Float) {
+        override fun equals(other: Any?) = other is GradientKey && top == other.top && bottom == other.bottom && y1 == other.y1 && y2 == other.y2
+        override fun hashCode() = ((top * 31 + bottom) * 31 + y1.hashCode()) * 31 + y2.hashCode()
+    }
+    /** Gradients already built, by colours and position; a keyboard repeats the same few on every frame. */
+    private val gradients = HashMap<GradientKey, LinearGradient>()
+    private fun gradient(y1: Float, y2: Float, top: Int, bottom: Int): LinearGradient {
+        if (gradients.size > 96) gradients.clear()
+        return gradients.getOrPut(GradientKey(top, bottom, y1, y2)) { LinearGradient(0f, y1, 0f, y2, top, bottom, Shader.TileMode.CLAMP) }
+    }
+
     /** [family] is a look's lettering ("sans-serif-light" and so on); null means ordinary text, bold if [bold]. */
     private fun drawCentered(c: Canvas, text: String, cx: Float, cy: Float, size: Float, color: Int, bold: Boolean = false, family: String? = null) {
         val weight = if (family != null) Fonts.weightFor(family) else if (bold) 600 else 400
-        textPaint.typeface = Fonts.get(context, weight, size / resources.displayMetrics.scaledDensity)
+        textPaint.typeface = face(weight, size / resources.displayMetrics.scaledDensity)
         textPaint.textSize = size
         textPaint.color = color
-        textPaint.isFakeBoldText = bold && !Prefs.useInter(context)       // Inter has a real bold; the system font needs faking
+        textPaint.isFakeBoldText = bold && !interOn       // Inter has a real bold; the system font needs faking
         val y = cy - (textPaint.ascent() + textPaint.descent()) / 2
         c.drawText(text, cx, y, textPaint)
     }
@@ -659,7 +684,7 @@ class KeyboardView(context: Context) : View(context) {
         radius = dp(col.radiusDp)
         if (col.bgBottom != null) {
             fill.color = OPAQUE        // a shader is multiplied by the paint's alpha, so the paint itself must be opaque
-            fill.shader = LinearGradient(0f, 0f, 0f, height.toFloat(), col.bg, col.bgBottom, Shader.TileMode.CLAMP)
+            fill.shader = gradient(0f, height.toFloat(), col.bg, col.bgBottom)
             c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fill)
             fill.shader = null
         } else {
@@ -673,7 +698,7 @@ class KeyboardView(context: Context) : View(context) {
         drawVacant(c, col)
         for (row in rows) for (k in row) drawKey(c, k, col)
         val k = pressed
-        if (k != null && accentKey == null && !trackpad && k.type == KeyType.CHAR && Prefs.popups(context)) {
+        if (k != null && accentKey == null && !trackpad && k.type == KeyType.CHAR && showPopups) {
             drawPreview(c, k, col)
         }
         if (accentKey != null) drawAccents(c, col)
@@ -697,7 +722,7 @@ class KeyboardView(context: Context) : View(context) {
 
     /** [text] cut short with an ellipsis so it fits [maxWidth] at the suggestion bar's text size. */
     private fun fitToWidth(text: String, maxWidth: Float): String {
-        textPaint.typeface = Fonts.get(context, 400, 17f)
+        textPaint.typeface = face(400, 17f)
         textPaint.textSize = sp(17f)
         if (textPaint.measureText(text) <= maxWidth) return text
         var end = text.length
@@ -723,7 +748,7 @@ class KeyboardView(context: Context) : View(context) {
     private fun drawKey(c: Canvas, k: Key, col: KeyStyle) {
         val r = k.rect
         val isPressed = k === pressed && accentKey == null && !trackpad
-        if (isPressed && k.type == KeyType.CHAR && Prefs.popups(context)) return  // pop-up draws it
+        if (isPressed && k.type == KeyType.CHAR && showPopups) return  // pop-up draws it
 
         val shiftLit = k.type == KeyType.SHIFT && shift != Shift.OFF
         // The return key takes the accent colour, except in eras that drew it like the other function keys (unless it is Go/Search/Send).

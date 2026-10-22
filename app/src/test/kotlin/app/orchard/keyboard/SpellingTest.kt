@@ -141,6 +141,15 @@ class SpellingTest {
     }
 
     @Test
+    fun indexedCompletionsMatchAPlainScanOfTheFrequencyList() {
+        for (prefix in listOf("a", "th", "pro", "prog", "unfor", "zebr", "qqz", "i", "wh", "x")) {
+            val scan = WordLists.frequent.filter { it.length > prefix.length && it.startsWith(prefix) }.take(30)
+            assertEquals(prefix, scan, WordLists.completions(prefix, 30))
+        }
+        assertEquals(emptyList<String>(), WordLists.completions("", 30))
+    }
+
+    @Test
     fun fixesOneEditTypos() {
         assertEquals("Beautiful", Spelling.correct("Beautful", allowCapital = true))
         assertEquals("world", Spelling.correct("wrold", allowCapital = false))

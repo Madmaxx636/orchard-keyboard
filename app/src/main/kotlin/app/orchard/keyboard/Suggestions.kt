@@ -14,10 +14,7 @@ object Suggestions {
         }
         val lower = word.lowercase()
         val likely = WordLists.nextWords(prev)
-        val base = WordLists.frequent.asSequence()
-            .filter { it.length > lower.length && it.startsWith(lower, ignoreCase = true) }
-            .take(30)
-            .toList()
+        val base = WordLists.completions(lower, 30)
             .sortedByDescending { it in likely }   // stable: words that often follow the previous word come first
             .take(2)
         // Words you type yourself come first, then the general list. iOS puts the best guess in the middle slot.
