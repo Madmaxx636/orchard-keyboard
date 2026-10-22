@@ -2,6 +2,9 @@
 
 Dates are when the version was built. The two editions, Orchard (Offline) and Orchard G (Google), always ship together at the same version.
 
+## 1.10 (code 11) — 2026-10-22
+- Common surnames (about 900 more, from the US Census) get a capital when typed in lowercase: smith becomes Smith, mcdonald becomes McDonald, obrien becomes O'Brien. Surnames that are also everyday words (baker, cook, white, brown, king, stone, price, burns and more) are left as typed.
+
 ## 1.9 (code 10) — 2026-10-22
 - Common first names (about 640, from the US Census) get a capital when typed in lowercase: john becomes John, maria becomes Maria. Names that are also everyday words (mark, grace, rose, frank, bill, will, hope, dawn, jack and more) are left as typed. The list of those is `tools/ambiguous_names.txt`.
 

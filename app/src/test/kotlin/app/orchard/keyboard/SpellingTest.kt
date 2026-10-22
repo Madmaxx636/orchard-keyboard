@@ -117,6 +117,14 @@ class SpellingTest {
     }
 
     @Test
+    fun commonSurnamesGetACapital_butSurnamesThatAreWordsDoNot() {
+        for ((typed, want) in listOf("smith" to "Smith", "garcia" to "Garcia", "johnson" to "Johnson", "mcdonald" to "McDonald", "obrien" to "O'Brien", "nguyen" to "Nguyen")) {
+            assertEquals(typed, want, Casing.fix(typed))
+        }
+        for (w in listOf("baker", "cook", "white", "brown", "king", "burns", "butler", "stone", "price", "long")) assertNull("$w stays as typed", Casing.fix(w))
+    }
+
+    @Test
     fun capitalsYouChoseAreLeftAlone_andEverydayWordsAreNeverCapitalised() {
         assertNull(Casing.fix("YOUTUBE"))
         assertNull(Casing.fix("YouTube"))

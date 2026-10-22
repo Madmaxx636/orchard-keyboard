@@ -3,3 +3,13 @@
 mark frank earl jack don bill jay ray max guy dean gene pat dale glen wade lee angel lance chad randy terry
 carol jean rose robin sherry grace ruby dawn holly pearl joy faith hope violet daisy iris amber crystal ginger kay penny misty sandy brandy sue bonnie
 will may june april grant art bob rob ed rich major young long man lane page king duke drew chase miles sunny rusty dusty buddy junior
+# Surnames that are also ordinary words and rank beyond the commonest 6,000 words (the commoner ones are skipped automatically).
+butler weaver carpenter porter tucker mason barker barber potter glover fowler brewer hart chapman berry mann moss goodman moody pope gill parsons marsh drake sparks
+huff bowers lamb slater shepherd savage horn booth hull leach foley pugh bean frost giles buck knapp peck gamble stout hopper crane sears mayo stark fulton
+hooper riddle levy duffy sweeney bass wade neal mack vance reese cannon potter hoover snider ware skinner beard bird bright blank
+bolden cates coles cotton crook diggs doe fay fry gold hay hurt jolly key knox lord lyon main minor person pool prince queen salter shell sheets short silver
+spears strange street temple wing wise wolf woody wray yang book fine fish ham hand law lay lock rock root sand steward stone wells sims lowe lacy
+ash bacon beaver bloom dove dye hammer hawk hatch hare bower burger butcher burns couch crow dill downs flint funk hooker hooks lam lin painter parson pike piper pollock ponce
+colon combs cope corona draper elder emery fink foreman fountain franks gee harden hardy heath mead meadows miner mock nix noel pagan pate peacock peoples pierce ransom shields shook slaughter
+bridges carver comer cox curry dukes dyer farley gage hatcher holden hurst kemp knowles lang lowery lowry mays nance neal pace reaves rouse sands sargent sexton shearer sheets staples stein
+swan swift stern stover tanner trotter winters summers workman stiles stringer stroud
