@@ -248,8 +248,6 @@ class Ui(private val context: Context, val theme: UiTheme) {
         content()
     }
 
-    private fun spacer() = View(context).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) }
-
     fun switchRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit) = row {
         addView(text(title, 17f, theme.label, bold = false).apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f) })
         val (w, h) = when (theme.switchStyle) {
@@ -456,7 +454,7 @@ class Ui(private val context: Context, val theme: UiTheme) {
     }
 }
 
-/** The on/off switch, drawn as the look's era did: round and green, the old oval ON/OFF, or a wide glass capsule. */
+/** The on/off switch, drawn as the look does: round and green, or a wide glass capsule. */
 class IosSwitch(
     context: Context,
     private val theme: UiTheme,
@@ -540,13 +538,19 @@ class Chevron(context: Context, private val color: Int) : View(context) {
         strokeJoin = Paint.Join.ROUND
     }
 
+    private val path = Path()
+
     override fun onDraw(c: Canvas) {
         val u = resources.displayMetrics.density
         paint.color = color
         paint.strokeWidth = 2.2f * u
         val x = width - 4 * u
         val cy = height / 2f
-        c.drawPath(Path().apply { moveTo(x - 6 * u, cy - 6 * u); lineTo(x, cy); lineTo(x - 6 * u, cy + 6 * u) }, paint)
+        path.rewind()
+        path.moveTo(x - 6 * u, cy - 6 * u)
+        path.lineTo(x, cy)
+        path.lineTo(x - 6 * u, cy + 6 * u)
+        c.drawPath(path, paint)
     }
 }
 
@@ -558,13 +562,19 @@ class Check(context: Context, private val color: Int) : View(context) {
         strokeJoin = Paint.Join.ROUND
     }
 
+    private val path = Path()
+
     override fun onDraw(c: Canvas) {
         val u = resources.displayMetrics.density
         paint.color = color
         paint.strokeWidth = 2.6f * u
         val cx = width / 2f
         val cy = height / 2f
-        c.drawPath(Path().apply { moveTo(cx - 7 * u, cy); lineTo(cx - 2 * u, cy + 5 * u); lineTo(cx + 7 * u, cy - 6 * u) }, paint)
+        path.rewind()
+        path.moveTo(cx - 7 * u, cy)
+        path.lineTo(cx - 2 * u, cy + 5 * u)
+        path.lineTo(cx + 7 * u, cy - 6 * u)
+        c.drawPath(path, paint)
     }
 }
 

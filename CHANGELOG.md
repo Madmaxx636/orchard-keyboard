@@ -4,6 +4,8 @@ Dates are when the version was built. The two editions, Orchard (Offline) and Or
 
 ## Unreleased
 - The keyboard no longer learns words in fields that ask for no personalised learning (incognito tabs and similar).
+- Backup rules: nothing the app stores (settings or learned words) is included in cloud backup or phone-to-phone transfer on Android 12 and newer, as it already wasn't on older versions.
+- Internal cleanup: unused code and Gradle entries removed, fewer allocations while drawing Settings controls.
 
 ## 1.12 (code 13) — 2026-10-22
 - Cleanup: code that only the removed Classic and Gradient looks needed (pinstripe pages, the ON/OFF switch, key gloss, the grey return key) is gone. Nothing changes on screen.
