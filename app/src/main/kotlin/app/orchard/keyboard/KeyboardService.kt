@@ -20,6 +20,8 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
     private var inputType = 0
     private var textMode = true          // false for URL/email/password style fields
     private var suggestionsOn = true
+    /** False when the app asked for no personalised learning (incognito and similar fields): nothing typed there is remembered. */
+    private var mayLearn = true
     private var currentWord = ""
     private var prevWord = ""
     /** Words whose auto-correction the user undid; we leave those alone for the rest of the session. */
@@ -92,6 +94,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
             Prefs.suggestions(this) &&
             (inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) == 0
 
+        mayLearn = (info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) == 0
         kv.applyPrefs()
         kv.showMic = findVoiceIme() != null
         undo = null
@@ -323,7 +326,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
         if (currentWord.isNotEmpty()) ic.deleteSurroundingText(currentWord.length, 0)
         val inserted = if (Prefs.smartPunct(this)) s.text.replace('\'', '\u2019') else s.text
         ic.commitText(inserted + " ", 1)
-        if (suggestionsOn && Prefs.learn(this)) Learner.learn(prevWord, s.text)
+        if (suggestionsOn && mayLearn && Prefs.learn(this)) Learner.learn(prevWord, s.text)
         lastSpaceTime = 0
         refreshShift()
         refreshSuggestions()
@@ -341,9 +344,9 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
             ""
         }
 
-    /** Records the word just finished, and the word before it. Skipped in password, email and URL fields. */
+    /** Records the word just finished, and the word before it. Skipped in password, email and URL fields, and where the app asks for no personalised learning. */
     private fun learnBefore() {
-        if (!suggestionsOn || !Prefs.learn(this)) return
+        if (!suggestionsOn || !mayLearn || !Prefs.learn(this)) return
         val ic = currentInputConnection ?: return
         val before = ic.getTextBeforeCursor(60, 0)?.toString().orEmpty()
         val word = before.takeLastWhile(::isWordChar)

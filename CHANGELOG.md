@@ -2,6 +2,9 @@
 
 Dates are when the version was built. The two editions, Orchard (Offline) and Orchard G (Google), always ship together at the same version.
 
+## Unreleased
+- The keyboard no longer learns words in fields that ask for no personalised learning (incognito tabs and similar).
+
 ## 1.12 (code 13) — 2026-10-22
 - Cleanup: code that only the removed Classic and Gradient looks needed (pinstripe pages, the ON/OFF switch, key gloss, the grey return key) is gone. Nothing changes on screen.
 
