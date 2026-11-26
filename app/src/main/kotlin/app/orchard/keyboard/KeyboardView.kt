@@ -22,7 +22,6 @@ import android.view.accessibility.AccessibilityManager
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeProvider
 import kotlin.math.abs
-import kotlin.math.floor
 import kotlin.math.max
 
 /** Draws and handles touches for the whole keyboard: suggestion bar, keys, key pop-ups, emoji panel. */
@@ -507,8 +506,7 @@ class KeyboardView(context: Context) : View(context) {
 
     /** Nearest key to a touch, so taps that land in the gaps still resolve like they do on iOS. */
     private fun keyAt(x: Float, y: Float): Key? {
-        val top = sugH + padTop
-        val ri = floor((y - top + gapV / 2) / (keyH + gapV)).toInt().coerceIn(0, rows.size - 1)
+        val ri = KeyGrid.rowAt(y, sugH + padTop, keyH, gapV, rows.size) ?: return null
         var best: Key? = null
         var bestDist = Float.MAX_VALUE
         for (k in rows[ri]) {
@@ -574,7 +572,7 @@ class KeyboardView(context: Context) : View(context) {
                 eDownY = e.y
                 eStartScroll = emojiScroll
                 eDragged = false
-                if (e.y >= height - barH && (e.x / tabSlot).toInt() == Emojis.tabIcons.size + 1) {
+                if (e.y >= height - barH && !inBottomSpace(e.y) && (e.x / tabSlot).toInt() == Emojis.tabIcons.size + 1) {
                     eDelDown = true
                     feedback(Key(KeyType.DELETE))
                     listener?.onDelete()
@@ -610,8 +608,12 @@ class KeyboardView(context: Context) : View(context) {
         return true
     }
 
+    /** The Bottom Spacing strip under the keys: touches there do nothing. */
+    private fun inBottomSpace(y: Float) = y > height - padBottom
+
     private fun emojiTap(x: Float, y: Float) {
         if (y >= height - barH) {
+            if (inBottomSpace(y)) return
             val slot = (x / tabSlot).toInt()
             when {
                 slot == 0 -> layer = Layer.LETTERS

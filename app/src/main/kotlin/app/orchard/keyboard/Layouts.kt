@@ -11,6 +11,20 @@ class Key(val type: KeyType, val label: String = "", val weight: Float = 1f) {
     val special get() = type != KeyType.CHAR && type != KeyType.SPACE
 }
 
+/** Where the rows of keys sit, so a touch can be matched to a row, or to none. */
+object KeyGrid {
+    /**
+     * The row a touch at [y] belongs to, or null if it is in the empty space above the first row or below the last one
+     * (the Bottom Spacing is there so a thumb resting on it presses nothing). Taps in the gaps between rows, and a
+     * little way past the outer edges ([gapV] / 2), still count, so a slightly high or low tap hits the nearest key.
+     */
+    fun rowAt(y: Float, top: Float, keyH: Float, gapV: Float, rowCount: Int): Int? {
+        val bottom = top + (rowCount - 1) * (keyH + gapV) + keyH
+        if (y < top - gapV / 2 || y > bottom + gapV / 2) return null
+        return kotlin.math.floor((y - top + gapV / 2) / (keyH + gapV)).toInt().coerceIn(0, rowCount - 1)
+    }
+}
+
 object Layouts {
     private fun chars(s: String, weight: Float = 1f) = s.map { Key(KeyType.CHAR, it.toString(), weight) }
 
