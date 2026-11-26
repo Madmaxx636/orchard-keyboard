@@ -77,6 +77,14 @@ class SpellingTest {
     }
 
     @Test
+    fun placeNamesThatAreJustATypoOfACommonWordAreNotTreatedAsKnown() {
+        for (w in listOf("alfter", "abong", "alwaye")) {
+            assertTrue("$w must not shield a typo", !WordLists.contains(w))
+            assertNull("$w must not be capitalised as a name", Casing.fix(w))
+        }
+    }
+
+    @Test
     fun namesCompleteShortestFirst() {
         val c = WordLists.nameCompletions("ouagad", 2)
         assertTrue(c.toString(), "ouagadougou" in c)

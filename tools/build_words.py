@@ -25,6 +25,33 @@ def words_in(text):
 def read_lines(p):
     return pathlib.Path(p).read_text(encoding="utf-8", errors="replace").split("\n")
 
+def typo_shields(names, ranked, top=30000):
+    """Names that are one slip (a deleted, added, changed or swapped letter) away from a common word with the same first letter. A typo like "alfter" or
+    "abong" would otherwise count as a real word and never be corrected, so these are left out of names.txt."""
+    common = {w for w in ranked[:top] if len(w) >= 4}
+    letters = "abcdefghijklmnopqrstuvwxyz"
+    out = set()
+    for n in names:
+        if len(n) < 4:
+            continue
+        near = {n[:i] + n[i + 1:] for i in range(len(n))}
+        near |= {n[:i] + c + n[i:] for i in range(len(n) + 1) for c in letters}
+        near |= {n[:i] + c + n[i + 1:] for i in range(len(n)) for c in letters}
+        near |= {n[:i] + n[i + 1] + n[i] + n[i + 2:] for i in range(len(n) - 1)}
+        near.discard(n)
+        if any(w[0] == n[0] for w in near & common):     # the spell checker only tries words with the same first letter
+            out.add(n)
+    return out
+
+if sys.argv[1] == "--refilter-names":
+    # Re-apply the typo-shield filter to the existing names.txt, without the downloaded sources.
+    dic0 = set(w for w in (assets / "dictionary.txt").read_text().split("\n") if w)
+    ranked0 = [w for w in (assets / "words.txt").read_text().split("\n") if w]
+    cur = [w for w in (assets / "names.txt").read_text().split("\n") if w]
+    drop = typo_shields({n for n in cur if n not in dic0}, ranked0)
+    (assets / "names.txt").write_text("\n".join(w for w in cur if w not in drop) + "\n", encoding="ascii")
+    print(f"names: {len(cur)} -> {len(cur) - len(drop)} (dropped {len(drop)} that are one slip from a common word)")
+    sys.exit(0)
 # ---- names -------------------------------------------------------------------------------------------------------
 names = set()
 for f in ("dist.male.first", "dist.female.first"):
@@ -44,6 +71,9 @@ for l in read_lines(data / "countryInfo.txt"):
         if len(cols) > 4:
             names.update(words_in(cols[4]))
 names = {n for n in names if len(n) >= 3 and n.isascii() and n.isalpha()}
+_dic = set(w for w in (assets / "dictionary.txt").read_text().split("\n") if w)
+_ranked = [w for w in (assets / "words.txt").read_text().split("\n") if w]
+names -= typo_shields({n for n in names if n not in _dic}, _ranked)
 (assets / "names.txt").write_text("\n".join(sorted(names)) + "\n", encoding="ascii")
 
 # ---- hand-picked words -------------------------------------------------------------------------------------------

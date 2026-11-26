@@ -313,7 +313,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
             val before = currentInputConnection?.getTextBeforeCursor(40, 0)?.toString().orEmpty()
             currentWord = before.takeLastWhile(::isWordChar)
             prevWord = previousWord(before.dropLast(currentWord.length))
-            if (SpellConfig.useSystem && currentWord.length >= 3) Speller.request(currentWord)
+            if (SpellConfig.useSystem && mayLearn && currentWord.length >= 3) Speller.request(currentWord)
             suggestions = Suggestions.forWord(currentWord, prevWord)
         }
         kv.suggestions = suggestions.map { it.label }

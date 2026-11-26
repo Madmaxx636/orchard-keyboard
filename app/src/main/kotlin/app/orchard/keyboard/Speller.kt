@@ -29,7 +29,12 @@ object Speller {
     private val listener = object : SpellCheckerSession.SpellCheckerSessionListener {
         override fun onGetSuggestions(results: Array<SuggestionsInfo>?) {}
 
+        // The caches are only touched on the main thread, whichever thread the system calls us on.
         override fun onGetSentenceSuggestions(results: Array<SentenceSuggestionsInfo>?) {
+            main.post { handleResults(results) }
+        }
+
+        private fun handleResults(results: Array<SentenceSuggestionsInfo>?) {
             var changed = false
             for (sentence in results.orEmpty()) {
                 for (i in 0 until sentence.suggestionsCount) {
@@ -40,7 +45,7 @@ object Speller {
                     changed = true
                 }
             }
-            if (changed) main.post { onResult?.invoke() }
+            if (changed) onResult?.invoke()
         }
     }
 
@@ -78,5 +83,6 @@ object Speller {
         session?.close()
         session = null
         pending.clear()
+        cache.clear()
     }
 }
