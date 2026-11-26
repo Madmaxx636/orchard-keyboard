@@ -11,6 +11,8 @@ Dates are when the version was built. The two editions, Orchard (Offline) and Or
 - Settings: the Learned Words row no longer builds and sorts the whole list just to count it, and the hint at the bottom no longer says hold-for-accents and swipe-down work before you have turned them on.
 - Cleanup: Kotlin build logs (`.kotlin/`) were committed by mistake; they are removed and ignored.
 - Tests for learned words (counting, completions, next words, forgetting, saving and loading, trimming), the correction table, the screen reader names and the emoji lists.
+- Backup rules: nothing the app stores (settings or learned words) is included in cloud backup or phone-to-phone transfer on Android 12 and newer, as it already wasn't on older versions.
+- Internal cleanup: unused code and Gradle entries removed, fewer allocations while drawing Settings controls.
 
 ## 1.12 (code 13) — 2026-10-22
 - Cleanup: code that only the removed Classic and Gradient looks needed (pinstripe pages, the ON/OFF switch, key gloss, the grey return key) is gone. Nothing changes on screen.
