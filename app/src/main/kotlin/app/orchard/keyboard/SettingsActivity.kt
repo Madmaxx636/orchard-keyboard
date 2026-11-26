@@ -147,7 +147,7 @@ class SettingsActivity : ThemedActivity() {
 
         col.addView(
             ui.group(
-                ui.valueRow("Learned Words", Learner.all().size.toString()) {
+                ui.valueRow("Learned Words", Learner.size().toString()) {
                     startActivity(Intent(this, LearnedWordsActivity::class.java))
                 },
             ).apply { (layoutParams as LinearLayout.LayoutParams).topMargin = ui.dpi(16f) },
@@ -232,8 +232,8 @@ class SettingsActivity : ThemedActivity() {
         col.addView(ui.footer("Version " + packageManager.getPackageInfo(packageName, 0).versionName))
         col.addView(ui.footer(getString(R.string.edition_note)).apply { setPadding(ui.dpi(32f), 0, ui.dpi(32f), 0) })
         col.addView(
-            ui.footer("Hold a letter for accents, swipe down on a letter for its number, hold space to move the cursor, " +
-                "hold the emoji key for one-handed mode, and double-tap shift for caps lock."),
+            ui.footer("Hold space to move the cursor, hold the emoji key for one-handed mode, and double-tap shift for caps lock. " +
+                "Hold a letter for accents and swipe down on a letter for its number once you turn those on under Typing."),
         )
 
         setContentView(scroll)

@@ -39,7 +39,6 @@ object AutoCorrect {
         "completly" to "completely",
         "concious" to "conscious",
         "curiousity" to "curiosity",
-        "definately" to "definitely",
         "definatly" to "definitely",
         "definitly" to "definitely",
         "definetly" to "definitely",

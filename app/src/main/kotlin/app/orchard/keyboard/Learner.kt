@@ -22,9 +22,12 @@ object Learner {
     private var pending = 0
 
     @Synchronized
-    fun init(context: Context) {
+    fun init(context: Context) = initWith(File(context.applicationContext.filesDir, "learned.txt"))
+
+    /** Starts from [f], which is read if it exists and written to from then on. Does nothing if already started. */
+    @Synchronized
+    internal fun initWith(f: File) {
         if (file != null) return
-        val f = File(context.applicationContext.filesDir, "learned.txt")
         file = f
         if (!f.exists()) return
         f.forEachLine { line ->
@@ -71,6 +74,19 @@ object Learner {
             .sortedByDescending { it.count }
             .take(limit)
             .map { it.form }
+
+    /** How many words have been learned, without listing them. */
+    @Synchronized
+    fun size() = words.size
+
+    /** Forgets everything in memory and lets [initWith] start again. Tests only. */
+    @Synchronized
+    internal fun resetForTest() {
+        words.clear()
+        pairs.clear()
+        pending = 0
+        file = null
+    }
 
     /** A word the keyboard has learned, and how many times you have typed it. */
     data class LearnedWord(val word: String, val count: Int)

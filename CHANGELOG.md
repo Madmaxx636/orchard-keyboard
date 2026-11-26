@@ -4,6 +4,13 @@ Dates are when the version was built. The two editions, Orchard (Offline) and Or
 
 ## Unreleased
 - The keyboard no longer learns words in fields that ask for no personalised learning (incognito tabs and similar).
+- Screen readers: TalkBack and other accessibility services can now find and press every key, the suggestions, the mic key and the emoji panel. Punctuation is read as words ("period", "question mark"), shift says whether it is on, and the word as typed is read as "keep teh as typed". Only checked by tests and code so far, not yet with a real screen reader.
+- Emoji your phone is too old to draw are left out, instead of showing as empty boxes.
+- The emoji panel has two more tabs: Objects and Flags (the objects that were mixed into Activities moved there).
+- Fixed: a correction table entry ("definately") was listed twice.
+- Settings: the Learned Words row no longer builds and sorts the whole list just to count it, and the hint at the bottom no longer says hold-for-accents and swipe-down work before you have turned them on.
+- Cleanup: Kotlin build logs (`.kotlin/`) were committed by mistake; they are removed and ignored.
+- Tests for learned words (counting, completions, next words, forgetting, saving and loading, trimming), the correction table, the screen reader names and the emoji lists.
 
 ## 1.12 (code 13) — 2026-10-22
 - Cleanup: code that only the removed Classic and Gradient looks needed (pinstripe pages, the ON/OFF switch, key gloss, the grey return key) is gone. Nothing changes on screen.

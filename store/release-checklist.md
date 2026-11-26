@@ -32,7 +32,7 @@ What is ready, what is not, and what only you can decide. Nothing here has been 
 
 ## Not tested yet (be honest about these in the listing if asked)
 - Only one phone: Moto G Power (2021) on Android 16, in portrait. Not tested on tablets, landscape, foldables, or Android 9 to 15.
-- TalkBack and other accessibility services (a keyboard that screen-reader users cannot use is a real gap).
+- TalkBack and other accessibility services. The keyboard now describes its keys, suggestions and emoji panel and can be pressed through an accessibility service, but that is only checked by code and unit tests, not with a real screen reader. The Settings screen's custom switches and sliders are not described yet.
 - Right-to-left languages and non-English text. Spelling and suggestions are English (US) only; there is no swipe typing.
 - Google's own spell checker (the phone tested only has Android's built-in one), and voice keyboards other than Google's.
 - Every look was checked by eye on the phone and by automated readability tests, but the looks are drawn from memory of each iPhone era.

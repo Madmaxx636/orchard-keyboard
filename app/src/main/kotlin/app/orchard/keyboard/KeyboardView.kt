@@ -1,20 +1,26 @@
 package app.orchard.keyboard
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.media.AudioManager
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import android.view.accessibility.AccessibilityManager
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityNodeProvider
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.max
@@ -35,6 +41,11 @@ class KeyboardView(context: Context) : View(context) {
         fun onMic()
     }
 
+    init {
+        contentDescription = "Orchard Keyboard"
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
+    }
+
     var listener: Listener? = null
 
     var layer = Layer.LETTERS
@@ -50,12 +61,15 @@ class KeyboardView(context: Context) : View(context) {
             if (field == value) return
             field = value
             invalidate()
+            announceChange()
         }
 
     var suggestions: List<String> = emptyList()
         set(value) {
+            if (field == value) return
             field = value
             invalidate()
+            announceChange()
         }
 
     var showMic = false
@@ -149,6 +163,7 @@ class KeyboardView(context: Context) : View(context) {
         rows = Layouts.build(if (layer == Layer.EMOJI) Layer.LETTERS else layer)
         layoutKeys()
         invalidate()
+        announceChange()
     }
 
     private fun layoutKeys() {
@@ -255,6 +270,9 @@ class KeyboardView(context: Context) : View(context) {
         handler.postDelayed(repeatDelete, 420)
     }
 
+    // The keys are not clickable children, so there is no click for performClick to report: screen readers press them
+    // through the node provider (see targets()), which is what the lint check is after.
+    @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (layer == Layer.EMOJI) return emojiTouch(e)
         if (e.actionMasked == MotionEvent.ACTION_DOWN && !vacant.isEmpty && vacant.contains(e.x, e.y)) {
@@ -528,7 +546,8 @@ class KeyboardView(context: Context) : View(context) {
     private val tabSlot get() = width / (Emojis.tabIcons.size + 2).toFloat()
 
     private fun buildEmoji() {
-        val lists = listOf(Prefs.recents(context)) + Emojis.categories
+        // A phone that is too old for an emoji would draw an empty box, so those are left out.
+        val lists = (listOf(Prefs.recents(context)) + Emojis.categories).map { list -> list.filter(::canDraw) }
         val items = mutableListOf<String?>()
         catStartCol = IntArray(lists.size + 1)
         lists.forEachIndexed { i, l ->
@@ -539,8 +558,12 @@ class KeyboardView(context: Context) : View(context) {
         catStartCol[lists.size] = items.size / 4
         emojiItems = items
         emojiScroll = (catStartCol[1] * cellW).coerceAtMost(maxScroll())
-        if (Prefs.recents(context).isEmpty()) emojiScroll = 0f
+        if (lists[0].isEmpty()) emojiScroll = 0f
     }
+
+    private val glyphPaint = Paint()
+    private val glyphs = HashMap<String, Boolean>()
+    private fun canDraw(emoji: String) = glyphs.getOrPut(emoji) { glyphPaint.hasGlyph(emoji) }
 
     private fun maxScroll() = max(0f, (emojiItems.size / 4) * cellW - width)
 
@@ -575,6 +598,8 @@ class KeyboardView(context: Context) : View(context) {
                     invalidate()
                 } else if (!eDragged) {
                     emojiTap(e.x, e.y)
+                } else {
+                    announceChange()
                 }
             }
             MotionEvent.ACTION_CANCEL -> {
@@ -637,6 +662,101 @@ class KeyboardView(context: Context) : View(context) {
         }
         drawDeleteIcon(c, tabSlot * (Emojis.tabIcons.size + 1) + tabSlot / 2, cy, col.onBg, eDelDown, col)
     }
+
+    // --- accessibility ---------------------------------------------------------------------
+
+    /** Something a screen reader can find and press. The keys are drawn on the canvas, so the view describes them itself. */
+    private class Target(val id: Int, val label: String, val rect: RectF, val onClick: () -> Unit)
+
+    private val accessibilityManager by lazy { context.getSystemService(AccessibilityManager::class.java) }
+
+    /** Tells a screen reader that the keys or the suggestions changed, so it reads the new ones. Costs nothing when none is on. */
+    private fun announceChange() {
+        if (accessibilityManager?.isEnabled == true) {
+            parent?.notifySubtreeAccessibilityStateChanged(this, this, android.view.accessibility.AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE)
+        }
+    }
+
+    private fun targets(): List<Target> {
+        val out = ArrayList<Target>()
+        if (layer == Layer.EMOJI) {
+            val barTop = height - barH
+            val bottom = height - padBottom
+            out += Target(EMOJI_BAR_ID, "letters", RectF(0f, barTop, tabSlot, bottom)) { emojiTap(tabSlot / 2, barTop + 1f) }
+            for (i in Emojis.tabIcons.indices) {
+                val left = tabSlot * (i + 1)
+                out += Target(EMOJI_BAR_ID + 1 + i, KeyDescriptions.emojiTabs.getOrElse(i) { "Emoji" }, RectF(left, barTop, left + tabSlot, bottom)) {
+                    emojiTap(left + tabSlot / 2, barTop + 1f)
+                }
+            }
+            val deleteLeft = tabSlot * (Emojis.tabIcons.size + 1)
+            out += Target(EMOJI_BAR_ID + 100, "delete", RectF(deleteLeft, barTop, deleteLeft + tabSlot, bottom)) { listener?.onDelete() }
+            // Only the emoji that are on screen: there are hundreds, and the rest are a swipe away.
+            val first = (emojiScroll / cellW).toInt()
+            val last = ((emojiScroll + width) / cellW).toInt()
+            for (col in first..last) for (row in 0 until 4) {
+                val emoji = emojiItems.getOrNull(col * 4 + row) ?: continue
+                val left = col * cellW - emojiScroll
+                if (left + cellW <= 0f || left >= width) continue
+                val rect = RectF(left, row * cellH, left + cellW, (row + 1) * cellH)
+                out += Target(EMOJI_CELL_ID + col * 4 + row, emoji, rect) { emojiTap(rect.centerX(), rect.centerY()) }
+            }
+            return out
+        }
+        rows.flatten().forEachIndexed { i, k ->
+            out += Target(i, KeyDescriptions.forKey(k, shift, layer, returnLabel), k.rect) {
+                if (k.type == KeyType.DELETE) listener?.onDelete() else perform(k)
+            }
+        }
+        val slotWidth = barWidth() / 3f
+        suggestions.forEachIndexed { slot, text ->
+            if (text.isNotEmpty()) {
+                val left = barLeft + slot * slotWidth
+                out += Target(SUGGESTION_ID + slot, KeyDescriptions.forSuggestion(text), RectF(left, 0f, left + slotWidth, sugH)) { listener?.onSuggestion(slot) }
+            }
+        }
+        if (showMic) out += Target(MIC_ID, "voice typing", RectF(barRight - micW, 0f, barRight, sugH)) { listener?.onMic() }
+        return out
+    }
+
+    private val nodeProvider = object : AccessibilityNodeProvider() {
+        @Suppress("DEPRECATION")
+        override fun createAccessibilityNodeInfo(virtualViewId: Int): AccessibilityNodeInfo? {
+            if (virtualViewId == NO_ID) {
+                val host = AccessibilityNodeInfo.obtain(this@KeyboardView)
+                onInitializeAccessibilityNodeInfo(host)
+                targets().forEach { host.addChild(this@KeyboardView, it.id) }
+                return host
+            }
+            val target = targets().firstOrNull { it.id == virtualViewId } ?: return null
+            val info = AccessibilityNodeInfo.obtain()
+            info.setSource(this@KeyboardView, target.id)
+            info.setParent(this@KeyboardView)
+            info.packageName = context.packageName
+            info.className = "android.widget.Button"
+            info.contentDescription = target.label
+            info.isEnabled = true
+            info.isClickable = true
+            info.isVisibleToUser = true
+            info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
+            val inParent = Rect()
+            target.rect.roundOut(inParent)
+            info.setBoundsInParent(inParent)
+            val origin = IntArray(2)
+            getLocationOnScreen(origin)
+            info.setBoundsInScreen(Rect(inParent).apply { offset(origin[0], origin[1]) })
+            return info
+        }
+
+        override fun performAction(virtualViewId: Int, action: Int, arguments: Bundle?): Boolean {
+            if (action != AccessibilityNodeInfo.ACTION_CLICK) return false
+            val target = targets().firstOrNull { it.id == virtualViewId } ?: return false
+            target.onClick()
+            return true
+        }
+    }
+
+    override fun getAccessibilityNodeProvider(): AccessibilityNodeProvider = nodeProvider
 
     // --- drawing ---------------------------------------------------------------------------
 
@@ -924,6 +1044,13 @@ class KeyboardView(context: Context) : View(context) {
                 if (i == accentIndex) 0xFFFFFFFF.toInt() else col.text,
             )
         }
+    }
+
+    companion object {
+        private const val SUGGESTION_ID = 1000
+        private const val MIC_ID = 2000
+        private const val EMOJI_BAR_ID = 3000
+        private const val EMOJI_CELL_ID = 10000
     }
 
     override fun onDetachedFromWindow() {
