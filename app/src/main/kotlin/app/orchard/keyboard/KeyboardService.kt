@@ -10,6 +10,19 @@ import android.view.inputmethod.InputMethodInfo
 import android.view.inputmethod.InputMethodManager
 import android.view.inputmethod.InputMethodSubtype
 
+/** Whether [inputType] is a password field of any kind (text, visible, web or numeric). */
+internal fun isPasswordField(inputType: Int): Boolean {
+    val cls = inputType and InputType.TYPE_MASK_CLASS
+    val variation = inputType and InputType.TYPE_MASK_VARIATION
+    return when (cls) {
+        InputType.TYPE_CLASS_TEXT -> variation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+            variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+            variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
+        InputType.TYPE_CLASS_NUMBER -> variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        else -> false
+    }
+}
+
 class KeyboardService : InputMethodService(), KeyboardView.Listener {
     private lateinit var kv: KeyboardView
 
@@ -95,6 +108,7 @@ class KeyboardService : InputMethodService(), KeyboardView.Listener {
             (inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) == 0
 
         mayLearn = (info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) == 0
+        kv.secretField = isPasswordField(inputType)
         kv.applyPrefs()
         kv.showMic = findVoiceIme() != null
         undo = null

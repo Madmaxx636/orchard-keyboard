@@ -12,6 +12,7 @@ Dates are when the version was built. The two editions, Orchard (Offline) and Or
 - Cleanup: Kotlin build logs (`.kotlin/`) were committed by mistake; they are removed and ignored.
 - Tests for learned words (counting, completions, next words, forgetting, saving and loading, trimming), the correction table, the screen reader names and the emoji lists.
 - The Bottom Spacing under the keys (and the strip above the first row) no longer presses anything. Before, a touch there counted as a tap on the nearest key, which could type space or return, and in the emoji panel could hit the ABC or delete buttons.
+- In password fields (text, visible, web and numeric) the key pop-up bubble is no longer shown, so a shoulder-surfer can't read the password off the enlarged keys.
 - Typos that happen to match a small place name (alfter, abong) are corrected again; about 9,000 such names were removed from the names list.
 - Words are no longer sent to the system spell checker in fields that ask for no personalised learning.
 - Backup rules: nothing the app stores (settings or learned words) is included in cloud backup or phone-to-phone transfer on Android 12 and newer, as it already wasn't on older versions.

@@ -94,6 +94,8 @@ class KeyboardView(context: Context) : View(context) {
     private var accent = 0xFF007AFF.toInt()
     // Read once per settings change instead of on every frame.
     private var showPopups = true
+    /** True in password fields: no pop-up bubble over the key, so nobody watching sees what is being typed. */
+    var secretField = false
     private var interOn = true
 
     fun applyPrefs() {
@@ -818,7 +820,7 @@ class KeyboardView(context: Context) : View(context) {
         drawVacant(c, col)
         for (row in rows) for (k in row) drawKey(c, k, col)
         val k = pressed
-        if (k != null && accentKey == null && !trackpad && k.type == KeyType.CHAR && showPopups) {
+        if (k != null && accentKey == null && !trackpad && k.type == KeyType.CHAR && showPopups && !secretField) {
             drawPreview(c, k, col)
         }
         if (accentKey != null) drawAccents(c, col)
@@ -868,7 +870,7 @@ class KeyboardView(context: Context) : View(context) {
     private fun drawKey(c: Canvas, k: Key, col: KeyStyle) {
         val r = k.rect
         val isPressed = k === pressed && accentKey == null && !trackpad
-        if (isPressed && k.type == KeyType.CHAR && showPopups) return  // pop-up draws it
+        if (isPressed && k.type == KeyType.CHAR && showPopups && !secretField) return  // pop-up draws it
 
         val shiftLit = k.type == KeyType.SHIFT && shift != Shift.OFF
         // The return key always takes the accent colour.

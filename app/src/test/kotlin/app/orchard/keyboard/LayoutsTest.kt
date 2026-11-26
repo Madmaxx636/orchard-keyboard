@@ -5,6 +5,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LayoutsTest {
+    @Test fun everyKindOfPasswordFieldIsRecognised() {
+        val text = android.text.InputType.TYPE_CLASS_TEXT
+        for (v in listOf(android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD, android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD, android.text.InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)) {
+            assertTrue(isPasswordField(text or v))
+        }
+        assertTrue(isPasswordField(android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD))
+        assertEquals(false, isPasswordField(text or android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS))
+        assertEquals(false, isPasswordField(text))
+        assertEquals(false, isPasswordField(android.text.InputType.TYPE_CLASS_NUMBER))
+    }
+
     @Test fun touchesInTheEmptySpaceAboveAndBelowTheKeysHitNoRow() {
         val top = 100f; val keyH = 50f; val gap = 10f
         // rows span 100-150, 160-210, 220-270, 280-330
