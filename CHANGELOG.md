@@ -2,7 +2,7 @@
 
 Dates are when the version was built. The two editions, Orchard (Offline) and Orchard G (Google), always ship together at the same version.
 
-## Unreleased
+## 1.13 (code 14) — 2026-11-26
 - The keyboard no longer learns words in fields that ask for no personalised learning (incognito tabs and similar).
 - Screen readers: TalkBack and other accessibility services can now find and press every key, the suggestions, the mic key and the emoji panel. Punctuation is read as words ("period", "question mark"), shift says whether it is on, and the word as typed is read as "keep teh as typed". Only checked by tests and code so far, not yet with a real screen reader.
 - Emoji your phone is too old to draw are left out, instead of showing as empty boxes.
